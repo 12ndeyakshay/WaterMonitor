@@ -62,6 +62,7 @@ The project was built one module at a time. Each stage was tested before the nex
 - Eight reports with filters and export to Excel, CSV and PDF
 - Read-only REST API with tokens, filters, paging and a documentation page
 - Audit log of who changed what, and when
+- Docker setup with demo data and a simulator that adds readings every 15 minutes
 - Every page requires login unless it is deliberately made public
 - Responsive layout for desktop, tablet and mobile
 
@@ -148,6 +149,46 @@ one to return to your own data. Delete `demo.sqlite3` to remove the demo.
 
 The limits it adds are examples, not a regulatory standard.
 
+## Docker
+
+Docker starts the website, a PostgreSQL database and a simulator with one command.
+You do not need to install Python or the libraries. The first start creates 6
+made-up plants with 7 days of readings, one every 15 minutes.
+
+1. Copy `.env.example` to `.env`. Fill in `SECRET_KEY` and `DB_PASSWORD` with two
+   different long random texts.
+2. Start everything: `docker compose up --build`
+3. Look for `Password for all three` in the output, or run `docker compose logs web`.
+4. Open <http://127.0.0.1:8020> and log in as `demo_admin` with that password.
+
+| Container | What it does |
+|---|---|
+| `db` | PostgreSQL database |
+| `web` | Runs `entrypoint.sh`: updates the tables, adds the demo data, starts the site |
+| `simulator` | Adds a new made-up reading to each demo site every 15 minutes |
+
+| Command | What it does |
+|---|---|
+| `docker compose up -d --build` | Start in the background |
+| `docker compose logs -f simulator` | Watch new readings arrive |
+| `docker compose stop simulator` | Stop the new readings only |
+| `docker compose exec web python manage.py changepassword demo_admin` | Set a new password |
+| `docker compose down` | Stop everything and keep the data |
+| `docker compose down -v` | Stop everything and **delete the data** |
+
+- The Docker database is separate from `db.sqlite3`.
+- The simulator writes only to the demo plants. One outlet, `DEMO-04-OUT`, stays
+  silent on purpose, to show an offline site. No readings are added while Docker is
+  stopped, so that time appears as missing data.
+- For a start without demo plants, set `LOAD_DEMO_DATA` to `"False"` in
+  `docker-compose.yml` before the first start.
+- If port 8020 is in use, add `WEB_PORT=8030` to `.env`.
+- This setup is for your own computer. It has no HTTPS (`HTTPS_ONLY` is `"False"`)
+  and only this computer can open it. For a real server, see below.
+
+Without Docker, the simulator also works on a database filled by `load_demo_data`:
+`python manage.py simulate_readings --loop`
+
 ## Project structure
 
 ```
@@ -156,8 +197,11 @@ WaterMonitor/
 ├── requirements.txt     Libraries to install
 ├── .env                 Your private settings (never uploaded)
 ├── .env.example         Template for .env
+├── Dockerfile           How the Docker image is built
+├── docker-compose.yml   Website, database and simulator together
+├── entrypoint.sh        What the website container does when it starts
 ├── config/              Project settings and the main URL list
-├── core/                Audit log, demo data command, helpers shared by all apps
+├── core/                Audit log, demo commands, helpers shared by all apps
 ├── accounts/            Users, roles, login, permission checks
 ├── stations/            States, STPs and monitoring sites
 ├── readings/            Parameters and water quality readings

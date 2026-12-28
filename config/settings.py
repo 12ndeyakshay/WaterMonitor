@@ -237,9 +237,11 @@ if not DEBUG and not TESTING:
     if env_bool("BEHIND_HTTPS_PROXY"):
         SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
 
-    SECURE_SSL_REDIRECT = True
-    SESSION_COOKIE_SECURE = True
-    CSRF_COOKIE_SECURE = True
-    # Tell browsers to use HTTPS only. Starts at one hour; raise it once
-    # HTTPS is confirmed to work on your server.
-    SECURE_HSTS_SECONDS = 60 * 60
+    # Switched off only by docker-compose.yml, to try the site on one computer.
+    if env_bool("HTTPS_ONLY", default=True):
+        SECURE_SSL_REDIRECT = True
+        SESSION_COOKIE_SECURE = True
+        CSRF_COOKIE_SECURE = True
+        # Tell browsers to use HTTPS only. Starts at one hour; raise it once
+        # HTTPS is confirmed to work on your server.
+        SECURE_HSTS_SECONDS = 60 * 60
