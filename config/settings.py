@@ -194,7 +194,8 @@ SPECTACULAR_SETTINGS = {
     "TITLE": "WaterMonitor API",
     "DESCRIPTION": (
         "Read STPs, sites, readings, alerts and results as JSON. Times are in "
-        "Indian Standard Time. Operators only receive data of their assigned STPs."
+        "Indian Standard Time. Operators and customers only receive data of their "
+        "assigned STPs."
     ),
     "VERSION": "1.0.0",
     "SERVE_PERMISSIONS": ["rest_framework.permissions.IsAuthenticated"],

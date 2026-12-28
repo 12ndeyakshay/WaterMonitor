@@ -1,8 +1,8 @@
 """
 The API. Every address is read-only, except the one for tokens.
 
-Each list uses the same "visible_to" rule as the website, so operators only
-receive data of their assigned STPs.
+Each list uses the same "visible_to" rule as the website, so operators and
+customers only receive data of their assigned STPs.
 """
 
 from drf_spectacular.types import OpenApiTypes

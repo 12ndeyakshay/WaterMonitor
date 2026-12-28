@@ -35,10 +35,8 @@ class Parameter(models.Model):
 
 class ReadingQuerySet(models.QuerySet):
     def visible_to(self, user):
-        """Operators see readings of their assigned STPs; other roles see all."""
-        if user.is_operator:
-            return self.filter(site__stp__operators=user)
-        return self
+        """The same rule as for STPs."""
+        return self.filter(user.stp_rule("site__stp__"))
 
 
 def measurement(label, max_digits=10, decimal_places=2, maximum=None):

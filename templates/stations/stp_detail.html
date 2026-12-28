@@ -28,7 +28,8 @@
       <div><dt>Category</dt><dd>{{ stp.get_category_display }}</dd></div>
       <div><dt>Installed</dt><dd>{{ stp.installation_date|date:"d M Y"|default:"–" }}</dd></div>
       <div><dt>Address</dt><dd>{{ stp.address|default:"–"|linebreaksbr }}</dd></div>
-      <div><dt>Operators</dt><dd>{% for operator in stp.operators.all %}{{ operator }}{% if not forloop.last %}, {% endif %}{% empty %}None assigned{% endfor %}</dd></div>
+      {% if not user.is_customer %}<div><dt>Operators</dt><dd>{% for operator in stp.operators.all %}{{ operator }}{% if not forloop.last %}, {% endif %}{% empty %}None assigned{% endfor %}</dd></div>{% endif %}
+      {% if user.is_super_admin %}<div><dt>Customers</dt><dd>{% for customer in stp.customers.all %}{{ customer }}{% if not forloop.last %}, {% endif %}{% empty %}None assigned{% endfor %}</dd></div>{% endif %}
       <div><dt>Created (IST)</dt><dd>{{ stp.created_at|date:"d M Y, H:i" }}</dd></div>
     </dl>
   </div>

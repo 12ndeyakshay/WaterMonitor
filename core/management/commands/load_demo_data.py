@@ -34,6 +34,7 @@ USERS = [
     ("demo_admin", User.Role.SUPER_ADMIN),
     ("demo_operator", User.Role.OPERATOR),
     ("demo_viewer", User.Role.VIEWER),
+    ("demo_customer", User.Role.CUSTOMER),
 ]
 
 
@@ -72,11 +73,12 @@ class Command(BaseCommand):
         self.minutes = options["minutes"]
 
         password = secrets.token_urlsafe(12)
-        operator = self.create_users(password)
+        users = self.create_users(password)
+        operator = users[User.Role.OPERATOR]
         self.create_limits()
         readings = []
         for number, plant in enumerate(demo.PLANTS, start=1):
-            readings += self.create_plant(number, plant, operator)
+            readings += self.create_plant(number, plant, users)
         alerts = self.create_alerts(readings, operator)
 
         self.stdout.write(
@@ -85,16 +87,15 @@ class Command(BaseCommand):
             )
         )
         self.stdout.write(f"Users: {', '.join(name for name, _ in USERS)}")
-        self.stdout.write(f"Password for all three (shown only once): {password}")
+        self.stdout.write(f"Password for all of them (shown only once): {password}")
 
     def create_users(self, password):
-        users = {
+        return {
             role: User.objects.create_user(
                 name, password=password, role=role, first_name="Demo", last_name=role.label
             )
             for name, role in USERS
         }
-        return users[User.Role.OPERATOR]
 
     def create_limits(self):
         for code, lowest, highest in EXAMPLE_LIMITS:
@@ -106,7 +107,7 @@ class Command(BaseCommand):
                 source="Example value for the demo, not a standard",
             )
 
-    def create_plant(self, number, plant, operator):
+    def create_plant(self, number, plant, users):
         name, city, state, capacity, category, status, _ = plant
         started = timezone.localdate() - timedelta(days=self.days + 30)
         stp = STP.objects.create(
@@ -122,7 +123,9 @@ class Command(BaseCommand):
             installation_date=started,
         )
         if number <= 2:
-            stp.operators.add(operator)
+            stp.operators.add(users[User.Role.OPERATOR])
+        if number == 1:
+            stp.customers.add(users[User.Role.CUSTOMER])
 
         readings = []
         for site_type in Site.SiteType:

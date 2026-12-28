@@ -16,7 +16,7 @@ from .filters import SiteFilter, STPFilter
 from .forms import SiteForm, STPForm
 from .models import STP, Site
 
-# Everyone can look (operators only at their own STPs, through "visible_to").
+# Everyone can look (operators and customers only at their own STPs, through "visible_to").
 # Only Super Admins can add, change or delete.
 
 

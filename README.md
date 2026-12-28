@@ -44,7 +44,8 @@ The project was built one module at a time. Each stage was tested before the nex
 ## Features
 
 - Login, logout, password change, and automatic logout after 8 hours
-- Three roles: Super Admin, Operator and Viewer
+- Four roles: Super Admin, Operator, Viewer and Customer
+- Customers create their own account, and see only the STPs a Super Admin assigns
 - User management for Super Admins: add, edit, search, filter, set password,
   activate and deactivate
 - STP management with search and filters (state, capacity, category, status)
@@ -143,7 +144,7 @@ python manage.py load_demo_data
 python manage.py runserver 8010
 ```
 
-It creates `demo_admin`, `demo_operator` and `demo_viewer`, and prints a random
+It creates `demo_admin`, `demo_operator`, `demo_viewer` and `demo_customer`, and prints a random
 password for them once. `DB_NAME` applies to that terminal window only: open a new
 one to return to your own data. Delete `demo.sqlite3` to remove the demo.
 
@@ -158,7 +159,7 @@ made-up plants with 7 days of readings, one every 15 minutes.
 1. Copy `.env.example` to `.env`. Fill in `SECRET_KEY` and `DB_PASSWORD` with two
    different long random texts.
 2. Start everything: `docker compose up --build`
-3. Look for `Password for all three` in the output, or run `docker compose logs web`.
+3. Look for `Password for all of them` in the output, or run `docker compose logs web`.
 4. Open <http://127.0.0.1:8020> and log in as `demo_admin` with that password.
 
 | Container | What it does |
@@ -222,26 +223,36 @@ turns that data into HTML.
 
 ## Roles
 
-| Action | Super Admin | Operator | Viewer |
-|---|---|---|---|
-| Log in, change own password | Yes | Yes | Yes |
-| View the dashboard | All STPs | Assigned STPs | All STPs |
-| View STPs and sites | All | Assigned only | All |
-| Add and edit STPs and sites | Yes | No | No |
-| Delete STPs that have no readings | Yes | No | No |
-| View readings | All | Assigned STPs | All |
-| Add and edit readings | All | Assigned STPs | No |
-| Upload files | All sites | Assigned STPs | No |
-| See upload history | All | Own uploads | No |
-| Delete readings | Yes | No | No |
-| View efficiency and data availability | All | Assigned STPs | All |
-| View and export reports | All | Assigned STPs | All |
-| Read the API | All | Assigned STPs | All |
-| View limits | All | General and assigned STPs | All |
-| Add, edit and delete limits | Yes | No | No |
-| View alerts | All | Assigned STPs | All |
-| Acknowledge and resolve alerts | All | Assigned STPs | No |
-| Manage users, read the audit log, open `/admin/` | Yes | No | No |
+| Action | Super Admin | Operator | Viewer | Customer |
+|---|---|---|---|---|
+| Log in, change own password | Yes | Yes | Yes | Yes |
+| View the dashboard | All STPs | Assigned STPs | All STPs | Assigned STPs |
+| View STPs and sites | All | Assigned only | All | Assigned only |
+| Add and edit STPs and sites | Yes | No | No | No |
+| Delete STPs that have no readings | Yes | No | No | No |
+| View readings | All | Assigned STPs | All | Assigned STPs |
+| Add and edit readings | All | Assigned STPs | No | No |
+| Upload files | All sites | Assigned STPs | No | No |
+| See upload history | All | Own uploads | No | No |
+| Delete readings | Yes | No | No | No |
+| View efficiency and data availability | All | Assigned STPs | All | Assigned STPs |
+| View and export reports | All | Assigned STPs | All | Assigned STPs |
+| Read the API | All | Assigned STPs | All | Assigned STPs |
+| View limits | All | General and assigned STPs | All | General and assigned STPs |
+| Add, edit and delete limits | Yes | No | No | No |
+| View alerts | All | Assigned STPs | All | Assigned STPs |
+| Acknowledge and resolve alerts | All | Assigned STPs | No | No |
+| Manage users, read the audit log, open `/admin/` | Yes | No | No | No |
+
+### Customer accounts
+
+1. A visitor opens **Create an account** on the login page. The new account always
+   gets the Customer role and starts without any STP, so it shows no data.
+2. The dashboard tells Super Admins how many customers are waiting.
+3. A Super Admin opens **Users > Assign STPs** and ticks the STPs that customer may
+   see. Unticking one removes access at once. The same page works for operators.
+
+Email addresses are not verified, so check who somebody is before assigning STPs.
 
 ## Database design
 
@@ -251,6 +262,7 @@ turns that data into HTML.
 | `stations_state` | Indian states and union territories, filled by a migration |
 | `stations_stp` | Treatment plants |
 | `stations_stp_operators` | Which operators are assigned to which STP |
+| `stations_stp_customers` | Which customers can see which STP |
 | `stations_site` | Inlet and outlet monitoring points |
 | `readings_parameter` | Display name and unit of each parameter, filled by a migration |
 | `readings_reading` | One row per site and time, with a column per parameter |
@@ -375,7 +387,8 @@ without one are listed but get no percentage.
 ## REST API
 
 The API gives other programs the same data as JSON. It is read-only, and follows
-the same rules as the website: operators only receive their assigned STPs.
+the same rules as the website: operators and
+customers only receive their assigned STPs.
 
 | Address | Returns |
 |---|---|

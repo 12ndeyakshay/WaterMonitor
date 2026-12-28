@@ -23,6 +23,7 @@ class User(AbstractUser):
         SUPER_ADMIN = "super_admin", "Super Admin"
         OPERATOR = "operator", "Operator"
         VIEWER = "viewer", "Viewer"
+        CUSTOMER = "customer", "Customer"
 
     # New users get the least powerful role unless someone chooses otherwise.
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.VIEWER)
@@ -58,6 +59,31 @@ class User(AbstractUser):
     @property
     def is_viewer(self):
         return self.role == self.Role.VIEWER
+
+    @property
+    def is_customer(self):
+        return self.role == self.Role.CUSTOMER
+
+    @property
+    def sees_assigned_stps_only(self):
+        return self.is_operator or self.is_customer
+
+    @property
+    def own_stps(self):
+        """The STPs a Super Admin assigned to this operator or customer."""
+        return self.customer_stps if self.is_customer else self.assigned_stps
+
+    def stp_rule(self, path=""):
+        """
+        The filter behind every "visible_to": which STPs this user may see.
+
+        "path" leads from a table to its STP, for example "site__stp__".
+        """
+        if self.is_operator:
+            return models.Q(**{f"{path}operators": self})
+        if self.is_customer:
+            return models.Q(**{f"{path}customers": self})
+        return models.Q()  # Super Admins and viewers: no restriction
 
     @property
     def can_enter_readings(self):

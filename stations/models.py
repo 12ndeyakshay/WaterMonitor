@@ -26,10 +26,11 @@ class State(models.Model):
 
 class STPQuerySet(models.QuerySet):
     def visible_to(self, user):
-        """Operators see only the STPs assigned to them; other roles see all."""
-        if user.is_operator:
-            return self.filter(operators=user)
-        return self
+        """
+        Operators and customers see only the STPs assigned to them. Other roles
+        see all. The rule itself is "stp_rule" in accounts/models.py.
+        """
+        return self.filter(user.stp_rule())
 
 
 class STP(TimeStampedModel):
@@ -78,6 +79,10 @@ class STP(TimeStampedModel):
         related_name="assigned_stps",
         help_text="Operators can only see the STPs they are assigned to.",
     )
+    # Assigned on the Users page.
+    customers = models.ManyToManyField(
+        settings.AUTH_USER_MODEL, blank=True, related_name="customer_stps"
+    )
 
     objects = STPQuerySet.as_manager()
 
@@ -109,9 +114,7 @@ class STP(TimeStampedModel):
 class SiteQuerySet(models.QuerySet):
     def visible_to(self, user):
         """The same rule as for STPs."""
-        if user.is_operator:
-            return self.filter(stp__operators=user)
-        return self
+        return self.filter(user.stp_rule("stp__"))
 
 
 class Site(TimeStampedModel):

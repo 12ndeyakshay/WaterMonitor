@@ -20,12 +20,13 @@
         <tr>
           <td><strong>{{ person.username }}</strong><div class="text-secondary small">{{ person.get_full_name }}</div></td>
           <td>{{ person.email|default:"–" }}</td>
-          <td class="text-nowrap">{{ person.get_role_display }}</td>
+          <td class="text-nowrap">{{ person.get_role_display }}{% if person.is_customer %}<div class="text-secondary small">{{ person.customer_count }} STP{{ person.customer_count|pluralize }}</div>{% elif person.is_operator %}<div class="text-secondary small">{{ person.operator_count }} STP{{ person.operator_count|pluralize }}</div>{% endif %}</td>
           <td>{% include "partials/active_badge.html" with active=person.is_active %}</td>
           <td class="text-nowrap">{{ person.last_login|date:"d M Y, H:i"|default:"Never" }}</td>
           <td class="text-end text-nowrap">
             <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:user_update' person.pk %}">Edit</a>
             <a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:user_set_password' person.pk %}">Password</a>
+            {% if person.sees_assigned_stps_only %}<a class="btn btn-sm btn-outline-primary" href="{% url 'accounts:user_stps' person.pk %}">Assign STPs</a>{% endif %}
             {% if person != user %}
             <form method="post" class="d-inline" action="{% url 'accounts:user_toggle_active' person.pk %}"
                   data-confirm="{% if person.is_active %}Deactivate {{ person.username }}? They will no longer be able to log in.{% else %}Activate {{ person.username }}? They will be able to log in again.{% endif %}">

@@ -7,6 +7,7 @@ from django.contrib.auth.forms import (
 )
 
 from core.forms import BootstrapFormMixin
+from stations.models import STP
 
 from .models import User
 
@@ -29,6 +30,41 @@ class UserCreateForm(BootstrapFormMixin, UserCreationForm):
     class Meta:
         model = User
         fields = PROFILE_FIELDS
+
+
+class SignUpForm(BootstrapFormMixin, UserCreationForm):
+    """
+    A visitor creating their own account.
+
+    There is no "role" box here: the role is always Customer, whatever a visitor
+    sends. A new customer sees no data until a Super Admin assigns STPs.
+    """
+
+    class Meta:
+        model = User
+        fields = ["username", "first_name", "last_name", "email"]
+
+    def __init__(self, *args, **kwargs):
+        super().__init__(*args, **kwargs)
+        # Super Admins need these to recognise who is asking for access.
+        for name in ["first_name", "email"]:
+            self.fields[name].required = True
+
+    def save(self, commit=True):
+        self.instance.role = User.Role.CUSTOMER
+        return super().save(commit)
+
+
+class AssignSTPsForm(BootstrapFormMixin, forms.Form):
+    """Choose which STPs one operator or customer can see."""
+
+    stps = forms.ModelMultipleChoiceField(
+        label="STPs",
+        queryset=STP.objects.all(),
+        widget=forms.CheckboxSelectMultiple,
+        required=False,
+        help_text="Only the ticked STPs and their data are visible to this user.",
+    )
 
 
 class UserUpdateForm(BootstrapFormMixin, forms.ModelForm):

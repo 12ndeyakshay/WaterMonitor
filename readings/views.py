@@ -23,7 +23,7 @@ from .forms import ReadingForm, UploadForm
 from .importer import ALL_COLUMNS, FileError, import_file
 from .models import Parameter, Reading, UploadHistory
 
-# Everyone can look, operators only at their own STPs. Super Admins and
+# Everyone can look, operators and customers only at their own STPs. Super Admins and
 # operators can add and edit. Only Super Admins can delete.
 
 

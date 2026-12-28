@@ -1,6 +1,15 @@
+import re
+from datetime import timedelta
+
 from django.core.management import call_command
 from django.test import TestCase
 from django.urls import reverse
+from django.utils import timezone
+
+from alerts.models import Alert, ParameterThreshold
+from core.models import AuditLog
+from readings.models import Parameter, Reading
+from stations.models import STP, Site, State
 
 from .models import User
 
@@ -207,3 +216,197 @@ class ErrorPageTests(AccountsTestCase):
                 self.assertContains(
                     self.client.get("/missing/"), "Page not found", status_code=404
                 )
+
+
+class SignUpTests(TestCase):
+    def sign_up(self, **changes):
+        data = {
+            "username": "ravi",
+            "first_name": "Ravi",
+            "last_name": "",
+            "email": "ravi@example.com",
+            "password1": PASSWORD,
+            "password2": PASSWORD,
+        }
+        return self.client.post(reverse("accounts:signup"), {**data, **changes})
+
+    def test_login_page_links_to_sign_up(self):
+        self.assertContains(
+            self.client.get(reverse("accounts:login")), reverse("accounts:signup")
+        )
+        self.assertEqual(self.client.get(reverse("accounts:signup")).status_code, 200)
+
+    def test_visitor_becomes_a_customer_and_is_logged_in(self):
+        response = self.sign_up()
+        self.assertRedirects(response, reverse("dashboard:home"))
+        user = User.objects.get()
+        self.assertTrue(user.is_customer and user.check_password(PASSWORD))
+        self.assertContains(
+            self.client.get(reverse("dashboard:home")), "No STPs are assigned to you yet"
+        )
+        entry = AuditLog.objects.get()
+        self.assertEqual((entry.user, entry.action), (user, AuditLog.Action.CREATE))
+        self.assertNotIn(PASSWORD, str(entry.changes))
+
+    def test_visitor_cannot_choose_a_role(self):
+        self.sign_up(role="super_admin", is_superuser="on", is_staff="on")
+        user = User.objects.get()
+        self.assertTrue(user.is_customer)
+        self.assertFalse(user.is_superuser or user.is_staff)
+
+    def test_wrong_details_create_nothing(self):
+        User.objects.create_user("taken")
+        for changes in [
+            {"username": "Taken"},
+            {"email": ""},
+            {"first_name": ""},
+            {"password2": "different"},
+            {"password1": "12345678", "password2": "12345678"},
+        ]:
+            with self.subTest(changes=changes):
+                self.assertEqual(self.sign_up(**changes).status_code, 200)
+                self.assertEqual(User.objects.count(), 1)
+
+
+class CustomerAccessTests(AccountsTestCase):
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        cls.customer = cls.make_user("customer", User.Role.CUSTOMER)
+        ParameterThreshold.objects.create(
+            parameter=Parameter.objects.get(code="bod"), site_type="outlet", max_value=10
+        )
+        cls.mine = cls.make_plant("Visible")
+        cls.other = cls.make_plant("Secret")
+
+    @staticmethod
+    def make_plant(name):
+        stp = STP.objects.create(
+            name=f"{name} STP", code=name, city="Agra", state=State.objects.first(),
+            capacity_mld=5, category="ngp",
+        )
+        for site_type in ["inlet", "outlet"]:
+            site = Site.objects.create(
+                stp=stp, name=f"{name} {site_type}", code=f"{name}-{site_type}",
+                site_type=site_type, expected_interval=60,
+            )
+            # The outlet value is above the limit, so it also opens an alert.
+            Reading.objects.create(
+                site=site, reading_at=timezone.now() - timedelta(minutes=5), bod=50
+            )
+        return stp
+
+    def assign(self, person, *stps):
+        self.client.force_login(self.admin)
+        return self.client.post(
+            reverse("accounts:user_stps", args=[person.pk]), {"stps": [s.pk for s in stps]}
+        )
+
+    def test_customer_sees_only_assigned_stps_everywhere(self):
+        self.assign(self.customer, self.mine)
+        self.client.force_login(self.customer)
+        pages = [
+            reverse(name)
+            for name in [
+                "dashboard:home", "stations:stp_list", "stations:site_list",
+                "readings:reading_list", "alerts:alert_list", "alerts:threshold_list",
+                "analytics:efficiency", "analytics:availability",
+            ]
+        ]
+        pages += [
+            f"/api/v1/{name}/"
+            for name in ["stps", "sites", "readings", "alerts", "dashboard", "efficiency"]
+        ]
+        reports = self.client.get(reverse("reports:report_list"))
+        report_urls = re.findall(r'href="(/reports/[^"]+)"', reports.content.decode())
+        self.assertGreaterEqual(len(report_urls), 8)
+        seen = 0
+        for url in pages + report_urls:
+            with self.subTest(url=url):
+                response = self.client.get(url)
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn("secret", response.content.decode().lower())
+                seen += "visible" in response.content.decode().lower()
+        self.assertGreater(seen, 12)
+
+    def test_customer_cannot_open_other_plants_by_address(self):
+        self.assign(self.customer, self.mine)
+        self.client.force_login(self.customer)
+        site = self.other.sites.get(site_type="outlet")
+        reading = site.readings.get()
+        for item in [self.other, site, reading, Alert.objects.get(reading=reading)]:
+            with self.subTest(item=item):
+                self.assertEqual(self.client.get(item.get_absolute_url()).status_code, 404)
+        self.assertEqual(self.client.get(self.mine.get_absolute_url()).status_code, 200)
+
+    def test_customer_can_only_look(self):
+        self.assign(self.customer, self.mine)
+        self.client.force_login(self.customer)
+        for url in [
+            reverse("stations:stp_create"),
+            reverse("stations:stp_update", args=[self.mine.pk]),
+            reverse("readings:reading_create"),
+            reverse("readings:upload_list"),
+            reverse("accounts:user_list"),
+            reverse("accounts:user_stps", args=[self.customer.pk]),
+            reverse("core:audit_log"),
+        ]:
+            with self.subTest(url=url):
+                self.assertEqual(self.client.get(url).status_code, 403)
+        alert = Alert.objects.get(reading__site__stp=self.mine)
+        response = self.client.post(alert.get_absolute_url(), {"status": "acknowledged"})
+        self.assertEqual(response.status_code, 403)
+        # A customer must not learn who the other customers are.
+        self.assertNotContains(self.client.get(self.mine.get_absolute_url()), "Customers")
+
+    def test_assigning_is_logged_and_can_be_taken_back(self):
+        self.assertRedirects(
+            self.assign(self.customer, self.mine), reverse("accounts:user_list")
+        )
+        self.assertEqual(
+            AuditLog.objects.get().changes, {"STPs": ["", "Visible STP (VISIBLE)"]}
+        )
+        self.assign(self.customer)
+        self.client.force_login(self.customer)
+        self.assertEqual(self.client.get(self.mine.get_absolute_url()).status_code, 404)
+
+    def test_page_opens_with_the_current_stps_ticked(self):
+        self.assign(self.customer, self.mine)
+        page = self.client.get(reverse("accounts:user_stps", args=[self.customer.pk]))
+        self.assertContains(page, "STPs for customer")
+        self.assertContains(page, "checked", count=1)
+        self.assertContains(page, "Secret STP")
+
+    def test_set_password_page_opens(self):
+        self.client.force_login(self.admin)
+        page = self.client.get(
+            reverse("accounts:user_set_password", args=[self.customer.pk])
+        )
+        self.assertContains(page, "Set password for customer")
+
+    def test_same_page_works_for_operators_but_not_for_other_roles(self):
+        self.assign(self.operator, self.mine)
+        self.assertEqual(self.mine.operators.get(), self.operator)
+        self.assertFalse(self.mine.customers.exists())
+        self.assertEqual(self.assign(self.viewer, self.mine).status_code, 404)
+
+    def test_editing_a_plant_keeps_its_customers(self):
+        self.assign(self.customer, self.mine)
+        self.client.post(
+            reverse("stations:stp_update", args=[self.mine.pk]),
+            {
+                "name": "Visible STP", "code": "VISIBLE", "state": self.mine.state_id,
+                "city": "Kanpur", "capacity_mld": 5, "category": "ngp",
+                "status": "operational",
+            },
+        )
+        self.mine.refresh_from_db()
+        self.assertEqual(self.mine.city, "Kanpur")
+        self.assertEqual(self.mine.customers.get(), self.customer)
+
+    def test_dashboard_tells_super_admins_who_is_waiting(self):
+        self.client.force_login(self.admin)
+        text = "Customers without an STP: 1"
+        self.assertContains(self.client.get(reverse("dashboard:home")), text)
+        self.assign(self.customer, self.mine)
+        self.assertNotContains(self.client.get(reverse("dashboard:home")), text)

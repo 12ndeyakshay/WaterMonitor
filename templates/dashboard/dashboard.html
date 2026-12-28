@@ -3,13 +3,16 @@
 {% block title %}Dashboard{% endblock %}
 {% block content %}
 <h1 class="page-title">Dashboard</h1>
+{% if waiting_customers %}
+<div class="alert alert-info">Customers without an STP: {{ waiting_customers }}. They see no data until you <a class="alert-link" href="{% url 'accounts:user_list' %}?role=customer">assign STPs to them</a>.</div>
+{% endif %}
 {% if not has_stps %}
 <div class="card form-card"><div class="card-body">
   <h2 class="h5">Welcome, {{ user }}</h2>
   {% if user.is_super_admin %}
   <p>There are no STPs yet. Add your first one, set up its inlet and outlet sites, and then add or upload readings. The dashboard fills in from there.</p>
   <a class="btn btn-primary" href="{% url 'stations:stp_create' %}">Add STP</a>
-  {% elif user.is_operator %}
+  {% elif user.sees_assigned_stps_only %}
   <p class="mb-0">No STPs are assigned to you yet. Ask a Super Admin to assign one.</p>
   {% else %}
   <p class="mb-0">There are no STPs yet. The dashboard fills in once a Super Admin adds one.</p>

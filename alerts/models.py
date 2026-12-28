@@ -115,10 +115,8 @@ class ParameterThreshold(TimeStampedModel):
 
 class AlertQuerySet(models.QuerySet):
     def visible_to(self, user):
-        """Operators see alerts of their assigned STPs; other roles see all."""
-        if user.is_operator:
-            return self.filter(reading__site__stp__operators=user)
-        return self
+        """The same rule as for STPs."""
+        return self.filter(user.stp_rule("reading__site__stp__"))
 
 
 class Alert(TimeStampedModel):

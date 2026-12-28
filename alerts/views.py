@@ -97,9 +97,9 @@ class ThresholdListView(ListView):
     def get_queryset(self):
         limits = super().get_queryset()
         user = self.request.user
-        if user.is_operator:
-            # General limits, plus those of the operator's own STPs.
-            limits = limits.filter(stp__isnull=True) | limits.filter(stp__operators=user)
+        if user.sees_assigned_stps_only:
+            # General limits, plus those of the user's own STPs.
+            limits = limits.filter(stp__isnull=True) | limits.filter(user.stp_rule("stp__"))
         return limits
 
 

@@ -1,5 +1,6 @@
 from django.views.generic import TemplateView
 
+from accounts.models import User
 from stations.models import STP
 
 from .forms import DashboardForm
@@ -7,7 +8,7 @@ from .services import build_dashboard
 
 
 class DashboardView(TemplateView):
-    """Every role may open it. Operators only see their assigned STPs."""
+    """Every role may open it. Operators and customers only see their own STPs."""
 
     template_name = "dashboard/dashboard.html"
 
@@ -23,5 +24,14 @@ class DashboardView(TemplateView):
             form=form,
             dashboard=dashboard,
             has_stps=STP.objects.visible_to(user).exists(),
+            waiting_customers=self.count_waiting_customers(),
             **kwargs,
         )
+
+    def count_waiting_customers(self):
+        """Active customers without an STP. Only Super Admins can help them."""
+        if not self.request.user.is_super_admin:
+            return 0
+        return User.objects.filter(
+            role=User.Role.CUSTOMER, is_active=True, customer_stps=None
+        ).count()
