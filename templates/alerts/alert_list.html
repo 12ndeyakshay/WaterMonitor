@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% block title %}Alerts{% endblock %}
+{% block content %}
+<h1 class="page-title">Water quality alerts</h1>
+{% url 'alerts:alert_list' as clear_url %}
+{% include "partials/filter_panel.html" with form=filter.form %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Reading time (IST)</th><th>STP and site</th><th>Parameter</th><th class="text-end">Observed</th><th>Allowed</th><th>Status</th><th></th></tr></thead>
+      <tbody>
+        {% for alert in alerts %}
+        <tr>
+          <td class="text-nowrap">{{ alert.reading.reading_at|date:"d M Y, H:i" }}</td>
+          <td>{{ alert.reading.site.stp.name }}<div class="text-secondary small">{{ alert.reading.site.get_site_type_display }}, {{ alert.reading.site.code }}</div></td>
+          <td class="text-nowrap">{{ alert.parameter }}</td>
+          <td class="text-end"><strong>{{ alert.observed }}</strong></td>
+          <td class="text-nowrap">{{ alert.allowed_range }}</td>
+          <td>{% include "partials/alert_status_badge.html" with status=alert.status label=alert.get_status_display %}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ alert.get_absolute_url }}">View</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">{% if request.GET %}No alerts match these filters.{% else %}There are no alerts.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

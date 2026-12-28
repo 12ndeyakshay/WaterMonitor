@@ -1,0 +1,45 @@
+{% extends "base.html" %}
+{% block title %}Upload result{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="page-title mb-1">Upload result</h1>
+    <span class="text-secondary text-break me-2">{{ upload.file_name }}</span>{% include "partials/upload_status_badge.html" %}
+  </div>
+  <a class="btn btn-primary" href="{% url 'readings:upload_create' %}">Upload another file</a>
+</div>
+{% if upload.status == "imported" %}
+<div class="alert alert-success">All {{ upload.imported_rows }} reading{{ upload.imported_rows|pluralize }} from this file {{ upload.imported_rows|pluralize:"was,were" }} saved.</div>
+{% else %}
+<div class="alert alert-danger">Nothing from this file was saved. Fix the rows below and upload the whole file again.</div>
+{% endif %}
+<div class="card mb-3"><div class="card-body">
+  <dl class="details mb-0">
+    <div><dt>Rows in file</dt><dd>{{ upload.total_rows }}</dd></div>
+    <div><dt>Rows imported</dt><dd>{{ upload.imported_rows }}</dd></div>
+    <div><dt>Rows with errors</dt><dd>{{ upload.failed_rows }}</dd></div>
+    <div><dt>Uploaded (IST)</dt><dd>{{ upload.created_at|date:"d M Y, H:i" }}{% if upload.uploaded_by %} by {{ upload.uploaded_by }}{% endif %}</dd></div>
+  </dl>
+</div></div>
+{% if first_errors %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h5 mb-0">Problems found</h2>
+  <a class="btn btn-sm btn-outline-primary" href="{% url 'readings:upload_errors' upload.pk %}">Download error report</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Row</th><th>Column</th><th>Value</th><th>Problem</th></tr></thead>
+      <tbody>
+        {% for error in first_errors %}
+        <tr><td>{{ error.row }}</td><td>{{ error.column|default:"–" }}</td><td class="text-break">{{ error.value|default:"–" }}</td><td>{{ error.message }}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% if upload.errors|length > first_errors|length %}
+  <div class="card-body small text-secondary">Showing the first {{ first_errors|length }} of {{ upload.errors|length }} problems. The error report has the rest.</div>
+  {% endif %}
+</div>
+{% endif %}
+{% endblock %}

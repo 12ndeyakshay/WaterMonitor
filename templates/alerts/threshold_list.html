@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}Limits{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="page-title mb-0">Limits</h1>
+  {% if user.is_super_admin %}
+  <div>
+    {% if thresholds %}
+    <form method="post" class="d-inline" action="{% url 'alerts:threshold_check' %}" data-confirm="Check all saved readings against the current limits? This can open many alerts. Existing alerts are not changed.">
+      {% csrf_token %}
+      <button class="btn btn-outline-primary" type="submit">Check saved readings</button>
+    </form>
+    {% endif %}
+    <a class="btn btn-primary" href="{% url 'alerts:threshold_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add limit</a>
+  </div>
+  {% endif %}
+</div>
+<p class="text-secondary">A reading outside a limit opens an alert. WaterMonitor has no built-in limits: enter those from the standard or consent that applies to your plants.</p>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Parameter</th><th>Site type</th><th>Applies to</th><th>Allowed</th><th>Source</th><th>In use</th>{% if user.is_super_admin %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for threshold in thresholds %}
+        <tr>
+          <td class="text-nowrap">{{ threshold.parameter }}</td>
+          <td>{{ threshold.get_site_type_display }}</td>
+          <td>{{ threshold.stp.name|default:"All STPs" }}</td>
+          <td class="text-nowrap">{{ threshold.allowed_range }}</td>
+          <td class="text-break">{{ threshold.source|default:"–" }}</td>
+          <td>{{ threshold.is_active|yesno:"Yes,No" }}</td>
+          {% if user.is_super_admin %}
+          <td class="text-end text-nowrap">
+            <a class="btn btn-sm btn-outline-primary" href="{% url 'alerts:threshold_update' threshold.pk %}">Edit</a>
+            <form method="post" class="d-inline" action="{% url 'alerts:threshold_delete' threshold.pk %}" data-confirm="Delete the limit for {{ threshold }}? Existing alerts are kept.">
+              {% csrf_token %}
+              <button class="btn btn-sm btn-outline-danger" type="submit">Delete</button>
+            </form>
+          </td>
+          {% endif %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">No limits have been entered, so no alerts can open yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

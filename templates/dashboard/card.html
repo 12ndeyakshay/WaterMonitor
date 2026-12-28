@@ -1,0 +1,8 @@
+{# One number on the dashboard. Expects "label" and "value"; "hint" is optional. #}
+<div class="col-6 col-lg-3">
+  <div class="card h-100"><div class="card-body stat-card">
+    <div class="stat-label"><i class="bi bi-{{ icon }}" aria-hidden="true"></i> {{ label }}</div>
+    <div class="stat-value">{{ value }}</div>
+    {% if hint %}<div class="stat-hint">{{ hint }}</div>{% endif %}
+  </div></div>
+</div>

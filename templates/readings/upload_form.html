@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Upload readings{% endblock %}
+{% block content %}
+<h1 class="page-title">Upload readings</h1>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card"><div class="card-body">
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        {% include "partials/form_fields.html" %}
+        <button class="btn btn-primary" type="submit">Check and import</button>
+        <a class="btn btn-outline-secondary" href="{% url 'readings:upload_list' %}">Cancel</a>
+      </form>
+      <hr>
+      <p>Every row is checked first. If any row has a problem, nothing is saved and you get a list of what to fix.</p>
+      <p class="mb-2">Start from an empty template:</p>
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'readings:upload_template' 'xlsx' %}">Excel template</a>
+      <a class="btn btn-sm btn-outline-primary" href="{% url 'readings:upload_template' 'csv' %}">CSV template</a>
+    </div></div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card">
+      <div class="table-responsive">
+        <table class="table mb-0">
+          <thead><tr><th>Column</th><th>What to enter</th></tr></thead>
+          <tbody>
+            <tr><td><code>site_code</code></td><td>The site's code. The Excel template lists yours.</td></tr>
+            <tr><td><code>date</code></td><td>2026-01-31, 31-01-2026 or 31/01/2026 (day before month)</td></tr>
+            <tr><td><code>time</code></td><td>Indian time, 24-hour: 09:30</td></tr>
+            {% for parameter in parameters %}
+            <tr><td><code>{{ parameter.code }}</code></td><td>{{ parameter }}</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="card-body small text-secondary">Leave a value blank if it was not measured. Extra decimals are rounded. Parameter columns you do not use can be removed.</div>
+    </div>
+  </div>
+</div>
+{% endblock %}

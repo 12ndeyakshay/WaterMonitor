@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% block title %}Data availability{% endblock %}
+{% block content %}
+<h1 class="page-title">Data availability</h1>
+{% url 'analytics:availability' as clear_url %}
+{% include "partials/filter_panel.html" %}
+<details class="mb-3">
+  <summary>How this is calculated</summary>
+  <ul class="text-secondary mt-2 mb-0">
+    <li>Each site has its own expected reading interval, set on the site's edit page.</li>
+    <li>The period is divided into slots of that length. A slot counts as received if it has at least one reading, so extra readings cannot hide gaps.</li>
+    <li>Counting starts on the site's installation date. Without one, it starts when the site was added or at its first reading, whichever is earlier. The slot still running is not counted.</li>
+    <li>A site is offline when its newest reading is older than two intervals. Online and offline show the situation now, not during the chosen period.</li>
+    <li>Only active sites are included. The current interval is used for the whole period.</li>
+  </ul>
+</details>
+{% if unscheduled %}
+<div class="alert alert-info">Sites without an expected interval: {{ unscheduled }}. They have no percentage until {% if user.is_super_admin %}you set one on the site's edit page{% else %}a Super Admin sets one{% endif %}.</div>
+{% endif %}
+
+<h2 class="h5 mb-3">By STP</h2>
+<div class="card mb-4">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>STP</th><th class="text-end">Active sites</th><th class="text-end">Offline now</th><th class="text-end">Expected</th><th class="text-end">Received</th><th class="text-end">Missing</th><th class="text-end">Availability</th></tr></thead>
+      <tbody>
+        {% for row in stp_rows %}
+        <tr>
+          <td><a href="{{ row.stp.get_absolute_url }}"><strong>{{ row.stp.name }}</strong></a><div class="text-secondary small">{{ row.stp.state }}</div></td>
+          <td class="text-end">{{ row.sites }}</td>
+          <td class="text-end">{{ row.offline }}</td>
+          <td class="text-end">{{ row.expected }}</td>
+          <td class="text-end">{{ row.received }}</td>
+          <td class="text-end">{{ row.missing }}</td>
+          <td class="text-end">{% include "partials/percent.html" with value=row.percent %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">No active sites to show.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<h2 class="h5 mb-3">By site</h2>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Site</th><th>Interval</th><th class="text-end">Expected</th><th class="text-end">Received</th><th class="text-end">Missing</th><th class="text-end">Availability</th><th>Last reading (IST)</th><th>Now</th></tr></thead>
+      <tbody>
+        {% for row in site_rows %}
+        <tr>
+          <td><a href="{{ row.site.get_absolute_url }}"><strong>{{ row.site.name }}</strong></a><div class="text-secondary small">{{ row.site.get_site_type_display }}, {{ row.site.stp.name }}</div></td>
+          <td>{{ row.site.get_expected_interval_display|default:"Not set" }}</td>
+          <td class="text-end">{{ row.expected|default_if_none:"–" }}</td>
+          <td class="text-end">{{ row.received|default_if_none:"–" }}</td>
+          <td class="text-end">{{ row.missing|default_if_none:"–" }}</td>
+          <td class="text-end">{% include "partials/percent.html" with value=row.percent %}</td>
+          <td class="text-nowrap">{{ row.site.last_data_received|date:"d M Y, H:i"|default:"Never" }}</td>
+          <td>{% include "partials/site_online_badge.html" with status=row.status %}{% if row.status == "offline" and row.site.last_data_received %}<div class="text-secondary small">for {{ row.site.last_data_received|timesince }}</div>{% endif %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="8" class="text-center text-secondary py-4">No active sites to show.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

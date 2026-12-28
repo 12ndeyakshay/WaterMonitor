@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Reading{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="page-title mb-1">Reading, {{ reading.reading_at|date:"d M Y, H:i" }} IST</h1>
+    <a href="{{ reading.site.get_absolute_url }}">{{ reading.site.name }}</a>
+    <span class="text-secondary">({{ reading.site.get_site_type_display }}), {{ reading.site.stp.name }}</span>
+  </div>
+  <div>
+    {% if user.can_enter_readings %}
+    <a class="btn btn-primary" href="{% url 'readings:reading_update' reading.pk %}">Edit</a>
+    <a class="btn btn-outline-primary" href="{% url 'readings:reading_create' %}?site={{ reading.site_id }}">Add another</a>
+    {% endif %}
+    {% if user.is_super_admin %}
+    <form method="post" class="d-inline" action="{% url 'readings:reading_delete' reading.pk %}" data-confirm="Permanently delete this reading{% if alerts %} and its alerts{% endif %}? This cannot be undone.">
+      {% csrf_token %}
+      <button class="btn btn-outline-danger" type="submit">Delete</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+{% for alert in alerts %}
+<div class="alert {% if alert.status == 'resolved' %}alert-light{% else %}alert-warning{% endif %} d-flex flex-wrap justify-content-between align-items-center gap-2">
+  <span>{{ alert.parameter.name }} was {{ alert.observed }}, allowed {{ alert.allowed_range }}. {% include "partials/alert_status_badge.html" with status=alert.status label=alert.get_status_display %}</span>
+  <a class="btn btn-sm btn-outline-primary" href="{{ alert.get_absolute_url }}">View alert</a>
+</div>
+{% endfor %}
+<div class="card">
+  <div class="card-body">
+    <dl class="details">
+      {% for parameter, value in measurements %}
+      <div><dt>{{ parameter }}</dt><dd>{{ value|default_if_none:"Not measured" }}</dd></div>
+      {% endfor %}
+    </dl>
+    <p class="text-secondary small mb-0">Added {{ reading.created_at|date:"d M Y, H:i" }}{% if reading.created_by %} by {{ reading.created_by }}{% endif %}</p>
+  </div>
+</div>
+{% endblock %}

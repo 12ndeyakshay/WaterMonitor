@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Monitoring sites{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="page-title mb-0">Monitoring sites</h1>
+  {% if user.is_super_admin %}<a class="btn btn-primary" href="{% url 'stations:site_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add site</a>{% endif %}
+</div>
+{% url 'stations:site_list' as clear_url %}
+{% include "partials/filter_panel.html" with form=filter.form %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Site</th><th>STP</th><th>Type</th><th>Monitoring</th><th>Last data (IST)</th></tr></thead>
+      <tbody>
+        {% for site in sites %}
+        <tr>
+          <td><a href="{{ site.get_absolute_url }}"><strong>{{ site.name }}</strong></a><div class="text-secondary small">{{ site.code }}</div></td>
+          <td><a href="{{ site.stp.get_absolute_url }}">{{ site.stp.name }}</a><div class="text-secondary small">{{ site.stp.state }}</div></td>
+          <td>{{ site.get_site_type_display }}</td>
+          <td>{% include "partials/active_badge.html" with active=site.is_active %}</td>
+          <td class="text-nowrap">{{ site.last_data_received|date:"d M Y, H:i"|default:"None yet" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="5" class="text-center text-secondary py-4">{% if request.GET %}No sites match these filters.{% else %}No monitoring sites to show yet.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

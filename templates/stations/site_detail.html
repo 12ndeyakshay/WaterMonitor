@@ -1,0 +1,34 @@
+{% extends "base.html" %}
+{% block title %}{{ site.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="page-title mb-1">{{ site.name }}</h1>
+    <span class="text-secondary me-2">{{ site.code }}</span>{% include "partials/active_badge.html" with active=site.is_active %}
+  </div>
+  <div>
+    <a class="btn btn-outline-primary" href="{% url 'readings:reading_list' %}?site={{ site.pk }}">View readings</a>
+    {% if user.can_enter_readings and site.is_active %}<a class="btn btn-outline-primary" href="{% url 'readings:reading_create' %}?site={{ site.pk }}">Add reading</a>{% endif %}
+    {% if user.is_super_admin %}
+    <a class="btn btn-primary" href="{% url 'stations:site_update' site.pk %}">Edit</a>
+    <form method="post" class="d-inline" action="{% url 'stations:site_toggle_active' site.pk %}"
+          data-confirm="{% if site.is_active %}Stop monitoring{% else %}Start monitoring{% endif %} {{ site.name }}?">
+      {% csrf_token %}
+      <button class="btn btn-outline-secondary" type="submit">{% if site.is_active %}Deactivate{% else %}Activate{% endif %}</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+<div class="card">
+  <div class="card-body">
+    <dl class="details mb-0">
+      <div><dt>STP</dt><dd><a href="{{ site.stp.get_absolute_url }}">{{ site.stp.name }}</a></dd></div>
+      <div><dt>Location</dt><dd>{{ site.stp.city }}, {{ site.stp.state }}</dd></div>
+      <div><dt>Site type</dt><dd>{{ site.get_site_type_display }}</dd></div>
+      <div><dt>Installed</dt><dd>{{ site.installation_date|date:"d M Y"|default:"–" }}</dd></div>
+      <div><dt>Expected readings</dt><dd>{{ site.get_expected_interval_display|default:"No schedule set" }}</dd></div>
+      <div><dt>Last data (IST)</dt><dd>{{ site.last_data_received|date:"d M Y, H:i"|default:"None yet" }}</dd></div>
+    </dl>
+  </div>
+</div>
+{% endblock %}

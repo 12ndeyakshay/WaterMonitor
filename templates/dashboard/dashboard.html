@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}Dashboard{% endblock %}
+{% block content %}
+<h1 class="page-title">Dashboard</h1>
+{% if not has_stps %}
+<div class="card form-card"><div class="card-body">
+  <h2 class="h5">Welcome, {{ user }}</h2>
+  {% if user.is_super_admin %}
+  <p>There are no STPs yet. Add your first one, set up its inlet and outlet sites, and then add or upload readings. The dashboard fills in from there.</p>
+  <a class="btn btn-primary" href="{% url 'stations:stp_create' %}">Add STP</a>
+  {% elif user.is_operator %}
+  <p class="mb-0">No STPs are assigned to you yet. Ask a Super Admin to assign one.</p>
+  {% else %}
+  <p class="mb-0">There are no STPs yet. The dashboard fills in once a Super Admin adds one.</p>
+  {% endif %}
+</div></div>
+{% else %}
+{% url 'dashboard:home' as clear_url %}
+{% include "partials/filter_panel.html" %}
+{% if dashboard %}
+{% with cards=dashboard.cards %}
+<div class="row g-3 mb-3">
+  {% include "dashboard/card.html" with icon="buildings" label="Total STPs" value=cards.stps %}
+  {% include "dashboard/card.html" with icon="check-circle" label="Active STPs" value=cards.active_stps hint="Status: Operational" %}
+  {% include "dashboard/card.html" with icon="geo-alt" label="Monitoring sites" value=cards.sites %}
+  {% include "dashboard/card.html" with icon="moisture" label="Total readings" value=cards.readings hint="In the chosen dates" %}
+  {% include "dashboard/card.html" with icon="wifi" label="Online sites" value=cards.online_sites hint="Right now" %}
+  {% include "dashboard/card.html" with icon="wifi-off" label="Offline sites" value=cards.offline_sites hint="Right now" %}
+  {% include "dashboard/card.html" with icon="calendar-day" label="Today's readings" value=cards.todays_readings hint="Whatever dates are chosen" %}
+  {% include "dashboard/card.html" with icon="exclamation-triangle" label="Unresolved alerts" value=cards.alerts hint="In the chosen dates" %}
+</div>
+{% endwith %}
+<div class="row g-3">
+  {% for chart in dashboard.charts %}
+  <div class="{% if chart.kind == 'line' %}col-12{% else %}col-xl-6{% endif %}">
+    <section class="card h-100" id="chart-{{ chart.id }}"><div class="card-body">
+      <h2 class="chart-title">{{ chart.title }}</h2>
+      <p class="chart-note">{{ chart.note }}</p>
+      {% if chart.labels %}
+      <div class="chart-area"><canvas role="img" aria-label="{{ chart.title }}. The same numbers are in the table below the chart."></canvas></div>
+      <p class="chart-note chart-limit mb-0" hidden></p>
+      <details class="mt-2">
+        <summary>Show as table</summary>
+        <div class="table-responsive chart-table"><table class="table table-sm mb-0"></table></div>
+      </details>
+      {% else %}
+      <p class="text-secondary text-center py-5 mb-0">{{ chart.empty }}</p>
+      {% endif %}
+    </div></section>
+  </div>
+  {% endfor %}
+</div>
+{{ dashboard.charts|json_script:"chart-data" }}
+{% endif %}
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if dashboard and has_stps %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" integrity="sha384-b0GXujLkk9eYYSmcSfoyZbfyElGAQnDyY0skCHSG6w3JgTMFnz11ggrTAr7seu9f" crossorigin="anonymous"></script>
+<script src="{% static 'js/dashboard.js' %}"></script>
+{% endif %}
+{% endblock %}

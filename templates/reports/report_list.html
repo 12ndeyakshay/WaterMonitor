@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1 class="page-title">Reports</h1>
+<div class="row g-3">
+  {% for report in report_types %}
+  <div class="col-md-6 col-xl-4">
+    <div class="card h-100"><div class="card-body">
+      <h2 class="h6"><i class="bi bi-{{ report.icon }}" aria-hidden="true"></i> <a class="stretched-link" href="{% url 'reports:report' report.slug %}">{{ report.title }}</a></h2>
+      <p class="text-secondary mb-0">{{ report.description }}</p>
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

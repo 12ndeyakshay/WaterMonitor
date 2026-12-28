@@ -1,0 +1,13 @@
+<details class="mb-3">
+  <summary>How this is calculated</summary>
+  <div class="text-secondary mt-2">
+    <p class="mb-2">Efficiency (%) = (inlet − outlet) ÷ inlet × 100</p>
+    <ul class="mb-0">
+      <li>Each outlet reading is matched with the closest inlet reading of the same STP. They must be no further apart than the matching window; otherwise the outlet reading is left out.</li>
+      <li>Each parameter is matched separately. Missing values and inlet values of zero are left out.</li>
+      <li>The result for a period uses the average inlet and average outlet of the matched readings.</li>
+      <li>A negative result means the outlet value was higher than the inlet value.</li>
+      <li>Water takes time to pass through a plant, so the matched samples are close in time but are not the same water.</li>
+    </ul>
+  </div>
+</details>

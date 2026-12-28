@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% block title %}Readings{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="page-title mb-0">Water quality readings</h1>
+  {% if user.can_enter_readings %}
+  <div class="text-nowrap">
+    <a class="btn btn-outline-primary" href="{% url 'readings:upload_create' %}">Upload</a>
+    <a class="btn btn-primary" href="{% url 'readings:reading_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> Add reading</a>
+  </div>
+  {% endif %}
+</div>
+{% url 'readings:reading_list' as clear_url %}
+{% include "partials/filter_panel.html" with form=filter.form %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr><th>Time (IST)</th><th>STP and site</th>{% for parameter in parameters %}<th class="text-end">{{ parameter }}</th>{% endfor %}</tr>
+      </thead>
+      <tbody>
+        {% for reading in readings %}
+        <tr>
+          <td class="text-nowrap"><a href="{{ reading.get_absolute_url }}">{{ reading.reading_at|date:"d M Y, H:i" }}</a></td>
+          <td class="text-nowrap">{{ reading.site.stp.name }}<div class="text-secondary small">{{ reading.site.get_site_type_display }}, {{ reading.site.code }}</div></td>
+          {% for value in reading.shown_values %}<td class="text-end">{{ value|default_if_none:"–" }}</td>{% endfor %}
+        </tr>
+        {% empty %}
+        <tr><td colspan="{{ parameters|length|add:2 }}" class="text-center text-secondary py-4">{% if request.GET %}No readings match these filters.{% else %}No readings to show yet.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

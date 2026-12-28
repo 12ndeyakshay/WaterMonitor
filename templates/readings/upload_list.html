@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% block title %}Uploads{% endblock %}
+{% block content %}
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h1 class="page-title mb-0">Uploads</h1>
+  <a class="btn btn-primary" href="{% url 'readings:upload_create' %}"><i class="bi bi-upload" aria-hidden="true"></i> Upload file</a>
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Uploaded (IST)</th><th>File</th><th>Result</th><th class="text-end">Rows</th><th class="text-end">Imported</th><th class="text-end">With errors</th><th>By</th></tr></thead>
+      <tbody>
+        {% for upload in uploads %}
+        <tr>
+          <td class="text-nowrap">{{ upload.created_at|date:"d M Y, H:i" }}</td>
+          <td class="text-break"><a href="{{ upload.get_absolute_url }}">{{ upload.file_name }}</a></td>
+          <td>{% include "partials/upload_status_badge.html" %}</td>
+          <td class="text-end">{{ upload.total_rows }}</td>
+          <td class="text-end">{{ upload.imported_rows }}</td>
+          <td class="text-end">{{ upload.failed_rows }}</td>
+          <td>{{ upload.uploaded_by|default:"–" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">No files have been uploaded yet.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

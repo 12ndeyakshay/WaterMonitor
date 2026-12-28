@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% block title %}Alert{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1">{{ alert.parameter.name }} outside its limit</h1>
+<p>{% include "partials/alert_status_badge.html" with status=alert.status label=alert.get_status_display %}</p>
+<div class="card mb-3"><div class="card-body">
+  <dl class="details mb-0">
+    <div><dt>Observed value</dt><dd><strong>{{ alert.observed }}</strong> {{ alert.parameter.unit }}</dd></div>
+    <div><dt>Allowed at the time</dt><dd>{{ alert.allowed_range }}</dd></div>
+    <div><dt>STP</dt><dd><a href="{{ alert.reading.site.stp.get_absolute_url }}">{{ alert.reading.site.stp.name }}</a></dd></div>
+    <div><dt>Site</dt><dd><a href="{{ alert.reading.site.get_absolute_url }}">{{ alert.reading.site.name }}</a> ({{ alert.reading.site.get_site_type_display }})</dd></div>
+    <div><dt>Reading (IST)</dt><dd><a href="{{ alert.reading.get_absolute_url }}">{{ alert.reading.reading_at|date:"d M Y, H:i" }}</a></dd></div>
+  </dl>
+</div></div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card"><div class="card-body">
+      <h2 class="h5">History</h2>
+      <ol class="history">
+        {% for event in events %}
+        <li>
+          <strong>{{ event.get_status_display }}</strong>
+          <span class="text-secondary small">{{ event.created_at|date:"d M Y, H:i" }}, {% if event.is_automatic %}automatically{% else %}{{ event.user|default:"unknown user" }}{% endif %}</span>
+          {% if event.note %}<div class="text-break">{{ event.note|linebreaksbr }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </div></div>
+  </div>
+  {% if can_update %}
+  <div class="col-lg-6">
+    <div class="card"><div class="card-body">
+      <h2 class="h5">Update this alert</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% include "partials/form_fields.html" %}
+        <button class="btn btn-primary" type="submit">Update</button>
+      </form>
+    </div></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

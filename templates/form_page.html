@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ page_title }}{% endblock %}
+{% block content %}
+<h1 class="page-title">{{ page_title }}</h1>
+<div class="card form-card">
+  <div class="card-body">
+    <form method="post">
+      {% csrf_token %}
+      {% if intro %}<p class="text-secondary">{{ intro }}</p>{% endif %}
+      {% include "partials/form_fields.html" %}
+      <button class="btn btn-primary" type="submit">{{ submit_label }}</button>
+      <a class="btn btn-outline-secondary" href="{{ cancel_url }}">Cancel</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

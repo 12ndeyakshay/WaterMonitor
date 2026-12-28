@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% block title %}{{ report_type.title }}{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1">{{ report_type.title }}</h1>
+<p><a href="{% url 'reports:report_list' %}">All reports</a></p>
+{% url 'reports:report' report_type.slug as clear_url %}
+{% include "partials/filter_panel.html" %}
+{% if error %}<div class="alert alert-warning">{{ error }}</div>{% endif %}
+{% if report %}
+<div class="card mb-3"><div class="card-body">
+  <dl class="details mb-0">
+    {% for label, value in details %}{% if label != "Report" %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endif %}{% endfor %}
+  </dl>
+  <hr>
+  <dl class="details report-summary mb-0">
+    {% for label, value in summary %}<div><dt>{{ label }}</dt><dd>{{ value }}</dd></div>{% endfor %}
+  </dl>
+</div></div>
+
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+  <span class="text-secondary">{{ row_count }} row{{ row_count|pluralize }}</span>
+  <div class="d-flex flex-wrap gap-2">
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'reports:export' report_type.slug 'xlsx' %}?{{ export_query }}"><i class="bi bi-file-earmark-excel" aria-hidden="true"></i> Excel</a>
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'reports:export' report_type.slug 'csv' %}?{{ export_query }}"><i class="bi bi-filetype-csv" aria-hidden="true"></i> CSV</a>
+    {% if row_count <= max_pdf_rows %}
+    <a class="btn btn-outline-primary btn-sm" href="{% url 'reports:export' report_type.slug 'pdf' %}?{{ export_query }}"><i class="bi bi-file-earmark-pdf" aria-hidden="true"></i> PDF</a>
+    {% else %}
+    <span class="text-secondary small align-self-center">PDF is available up to {{ max_pdf_rows }} rows</span>
+    {% endif %}
+  </div>
+</div>
+<div class="card mb-3">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr>{% for column in report.columns %}<th{% if column.numeric %} class="text-end"{% endif %}>{{ column.name }}</th>{% endfor %}</tr></thead>
+      <tbody>
+        {% for row in table %}
+        <tr>{% for cell in row %}<td class="{% if cell.numeric %}text-end{% elif cell.text|length > 24 %}long-text{% else %}text-nowrap{% endif %}">{{ cell.text }}</td>{% endfor %}</tr>
+        {% empty %}
+        <tr><td colspan="{{ report.columns|length }}" class="text-center text-secondary py-4">No data for these filters.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% for note in report.notes %}<p class="text-secondary small mb-1">{{ note }}</p>{% endfor %}
+{% endif %}
+{% endblock %}

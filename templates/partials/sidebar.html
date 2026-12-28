@@ -1,0 +1,52 @@
+{# "offcanvas-lg": a fixed sidebar on desktop, a slide-in menu on small screens. #}
+<aside class="sidebar offcanvas-lg offcanvas-start" tabindex="-1" id="sidebar" aria-label="Main menu">
+  <div class="sidebar-brand">
+    <i class="bi bi-droplet-half" aria-hidden="true"></i>
+    <span>WaterMonitor</span>
+    <button type="button" class="btn-close btn-close-white ms-auto d-lg-none" data-bs-dismiss="offcanvas" data-bs-target="#sidebar" aria-label="Close menu"></button>
+  </div>
+  <nav class="nav flex-column">
+    {% with current=request.resolver_match.view_name %}
+    <a class="nav-link {% if current == 'dashboard:home' %}active{% endif %}" href="{% url 'dashboard:home' %}">
+      <i class="bi bi-speedometer2" aria-hidden="true"></i> Dashboard
+    </a>
+    <a class="nav-link {% if 'stations:stp' in current %}active{% endif %}" href="{% url 'stations:stp_list' %}">
+      <i class="bi bi-buildings" aria-hidden="true"></i> STPs
+    </a>
+    <a class="nav-link {% if 'stations:site' in current %}active{% endif %}" href="{% url 'stations:site_list' %}">
+      <i class="bi bi-geo-alt" aria-hidden="true"></i> Monitoring sites
+    </a>
+    <a class="nav-link {% if 'readings:reading' in current %}active{% endif %}" href="{% url 'readings:reading_list' %}">
+      <i class="bi bi-moisture" aria-hidden="true"></i> Readings
+    </a>
+    {% if user.can_enter_readings %}
+    <a class="nav-link {% if 'readings:upload' in current %}active{% endif %}" href="{% url 'readings:upload_list' %}">
+      <i class="bi bi-upload" aria-hidden="true"></i> Uploads
+    </a>
+    {% endif %}
+    <a class="nav-link {% if 'analytics:efficiency' in current %}active{% endif %}" href="{% url 'analytics:efficiency' %}">
+      <i class="bi bi-graph-down-arrow" aria-hidden="true"></i> Efficiency
+    </a>
+    <a class="nav-link {% if 'analytics:availability' in current %}active{% endif %}" href="{% url 'analytics:availability' %}">
+      <i class="bi bi-broadcast" aria-hidden="true"></i> Data availability
+    </a>
+    <a class="nav-link {% if 'reports:' in current %}active{% endif %}" href="{% url 'reports:report_list' %}">
+      <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Reports
+    </a>
+    <a class="nav-link {% if 'alerts:alert' in current %}active{% endif %}" href="{% url 'alerts:alert_list' %}">
+      <i class="bi bi-exclamation-triangle" aria-hidden="true"></i> Alerts
+    </a>
+    <a class="nav-link {% if 'alerts:threshold' in current %}active{% endif %}" href="{% url 'alerts:threshold_list' %}">
+      <i class="bi bi-sliders" aria-hidden="true"></i> Limits
+    </a>
+    {% if user.is_super_admin %}
+    <a class="nav-link {% if 'accounts:user' in current %}active{% endif %}" href="{% url 'accounts:user_list' %}">
+      <i class="bi bi-people" aria-hidden="true"></i> Users
+    </a>
+    <a class="nav-link {% if current == 'core:audit_log' %}active{% endif %}" href="{% url 'core:audit_log' %}">
+      <i class="bi bi-clock-history" aria-hidden="true"></i> Audit log
+    </a>
+    {% endif %}
+    {% endwith %}
+  </nav>
+</aside>

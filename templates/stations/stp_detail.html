@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}{{ stp.name }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
+  <div>
+    <h1 class="page-title mb-1">{{ stp.name }}</h1>
+    <span class="text-secondary me-2">{{ stp.code }}</span>{% include "partials/stp_status_badge.html" %}
+  </div>
+  {% if user.is_super_admin %}
+  <div>
+    <a class="btn btn-primary" href="{% url 'stations:stp_update' stp.pk %}">Edit</a>
+    <form method="post" class="d-inline" action="{% url 'stations:stp_delete' stp.pk %}"
+          data-confirm="Permanently delete {{ stp.name }}{% if sites %} and its {{ sites|length }} monitoring site{{ sites|length|pluralize }}{% endif %}? This cannot be undone.">
+      {% csrf_token %}
+      <button class="btn btn-outline-danger" type="submit">Delete</button>
+    </form>
+  </div>
+  {% endif %}
+</div>
+
+<div class="card mb-3">
+  <div class="card-body">
+    <dl class="details mb-0">
+      <div><dt>State</dt><dd>{{ stp.state }}</dd></div>
+      <div><dt>City</dt><dd>{{ stp.city }}</dd></div>
+      <div><dt>Capacity</dt><dd>{{ stp.capacity_mld }} MLD</dd></div>
+      <div><dt>Phase</dt><dd>{{ stp.phase|default:"–" }}</dd></div>
+      <div><dt>Category</dt><dd>{{ stp.get_category_display }}</dd></div>
+      <div><dt>Installed</dt><dd>{{ stp.installation_date|date:"d M Y"|default:"–" }}</dd></div>
+      <div><dt>Address</dt><dd>{{ stp.address|default:"–"|linebreaksbr }}</dd></div>
+      <div><dt>Operators</dt><dd>{% for operator in stp.operators.all %}{{ operator }}{% if not forloop.last %}, {% endif %}{% empty %}None assigned{% endfor %}</dd></div>
+      <div><dt>Created (IST)</dt><dd>{{ stp.created_at|date:"d M Y, H:i" }}</dd></div>
+    </dl>
+  </div>
+</div>
+
+<div class="d-flex justify-content-between align-items-center mb-3">
+  <h2 class="h5 mb-0">Monitoring sites</h2>
+  <a href="{% url 'readings:reading_list' %}?stp={{ stp.pk }}">View all readings</a>
+</div>
+<div class="row g-3">
+  {% for site in sites %}
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-body">
+      <div class="d-flex justify-content-between"><strong>{{ site.get_site_type_display }}</strong>{% include "partials/active_badge.html" with active=site.is_active %}</div>
+      <a href="{{ site.get_absolute_url }}">{{ site.name }}</a>
+      <div class="text-secondary small">{{ site.code }}</div>
+      <div class="small mt-2">Last data: {{ site.last_data_received|date:"d M Y, H:i"|default:"None yet" }}</div>
+    </div></div>
+  </div>
+  {% endfor %}
+  {% for value, label in missing_types %}
+  <div class="col-md-6">
+    <div class="card h-100"><div class="card-body">
+      <strong>{{ label }}</strong>
+      <p class="text-secondary mb-2">Not set up yet.</p>
+      {% if user.is_super_admin %}<a class="btn btn-sm btn-outline-primary" href="{% url 'stations:site_create' %}?stp={{ stp.pk }}&amp;site_type={{ value }}">Add {{ label|lower }} site</a>{% endif %}
+    </div></div>
+  </div>
+  {% endfor %}
+</div>
+{% endblock %}

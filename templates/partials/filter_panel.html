@@ -1,0 +1,15 @@
+{# Expects "form" (a filter form) and "clear_url". #}
+<form method="get" class="card mb-3">
+  <div class="card-body row g-3 align-items-end">
+    {% for field in form %}
+    <div class="col-sm-6 col-lg-3">
+      {{ field.label_tag }}{{ field }}
+      {% for error in field.errors %}<div class="text-danger small mt-1">{{ error }}</div>{% endfor %}
+    </div>
+    {% endfor %}
+    <div class="col-sm-6 col-lg-3">
+      <button class="btn btn-primary" type="submit">Apply</button>
+      <a class="btn btn-outline-secondary" href="{{ clear_url }}">Clear</a>
+    </div>
+  </div>
+</form>

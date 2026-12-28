@@ -1,0 +1,14 @@
+{# "querystring" keeps the current filters while changing the page number. #}
+{% if is_paginated %}
+<nav class="d-flex justify-content-between align-items-center p-3" aria-label="Pages">
+  <span class="text-secondary small">Page {{ page_obj.number }} of {{ paginator.num_pages }}</span>
+  <ul class="pagination mb-0">
+    {% if page_obj.has_previous %}
+    <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.previous_page_number %}">Previous</a></li>
+    {% endif %}
+    {% if page_obj.has_next %}
+    <li class="page-item"><a class="page-link" href="{% querystring page=page_obj.next_page_number %}">Next</a></li>
+    {% endif %}
+  </ul>
+</nav>
+{% endif %}

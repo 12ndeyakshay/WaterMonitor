@@ -1,0 +1,16 @@
+# Web framework (5.2 is the long-term-support release)
+Django>=5.2,<5.3
+# Reads settings such as SECRET_KEY from the .env file
+python-dotenv>=1.0,<2
+# Search and filter panels above lists
+django-filter>=25.1
+# Reading uploaded CSV and Excel files
+pandas>=2.2
+openpyxl>=3.1,<4
+# REST API, and its documentation page
+djangorestframework>=3.16,<4
+drf-spectacular>=0.28,<1
+# Delivers CSS and JavaScript on a real server
+whitenoise>=6.7,<7
+# Creating PDF reports
+reportlab>=4.2,<6

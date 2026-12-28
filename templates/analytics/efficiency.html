@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% block title %}Treatment efficiency{% endblock %}
+{% block content %}
+<h1 class="page-title">Treatment efficiency</h1>
+{% url 'analytics:efficiency' as clear_url %}
+{% include "partials/filter_panel.html" %}
+{% include "analytics/efficiency_method.html" %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead>
+        <tr>
+          <th rowspan="2">STP</th>
+          {% for parameter in parameters %}<th colspan="3" class="text-center border-start">{{ parameter }}</th>{% endfor %}
+          <th rowspan="2" class="text-end border-start">Average reduction</th>
+        </tr>
+        <tr>
+          {% for parameter in parameters %}<th class="text-end border-start">Inlet</th><th class="text-end">Outlet</th><th class="text-end">Reduction</th>{% endfor %}
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in rows %}
+        <tr>
+          <td><a href="{% url 'analytics:efficiency_detail' row.stp.pk %}{% querystring state=None stp=None %}"><strong>{{ row.stp.name }}</strong></a><div class="text-secondary small">{{ row.stp.state }}</div></td>
+          {% for code, summary in row.summaries.items %}
+          <td class="text-end border-start">{{ summary.inlet|floatformat:1|default:"–" }}</td>
+          <td class="text-end">{{ summary.outlet|floatformat:1|default:"–" }}</td>
+          <td class="text-end">{% include "partials/percent.html" with value=summary.efficiency %}<div class="text-secondary small text-nowrap">{{ summary.count }} matched</div></td>
+          {% endfor %}
+          <td class="text-end border-start">{% include "partials/percent.html" with value=row.overall %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="11" class="text-center text-secondary py-4">No STPs to show.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

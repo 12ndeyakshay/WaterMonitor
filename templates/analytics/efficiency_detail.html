@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Efficiency of {{ stp.name }}{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1">Efficiency of <a href="{{ stp.get_absolute_url }}">{{ stp.name }}</a></h1>
+<p><a href="{% url 'analytics:efficiency' %}">All STPs</a></p>
+{% url 'analytics:efficiency_detail' stp.pk as clear_url %}
+{% include "partials/filter_panel.html" %}
+{% include "analytics/efficiency_method.html" %}
+{% if parameter %}
+<div class="card mb-3"><div class="card-body">
+  <dl class="details mb-0">
+    <div><dt>Average inlet {{ parameter }}</dt><dd>{{ summary.inlet|floatformat:1|default:"–" }}</dd></div>
+    <div><dt>Average outlet {{ parameter }}</dt><dd>{{ summary.outlet|floatformat:1|default:"–" }}</dd></div>
+    <div><dt>Reduction</dt><dd>{% include "partials/percent.html" with value=summary.efficiency %}</dd></div>
+    <div><dt>Matched readings used</dt><dd>{{ summary.count }}</dd></div>
+  </dl>
+</div></div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table mb-0">
+      <thead><tr><th>Outlet time (IST)</th><th>Inlet time (IST)</th><th class="text-end">Minutes apart</th><th class="text-end">Inlet</th><th class="text-end">Outlet</th><th class="text-end">Reduction</th></tr></thead>
+      <tbody>
+        {% for pair in pairs %}
+        <tr>
+          <td class="text-nowrap">{{ pair.outlet_time|date:"d M Y, H:i" }}</td>
+          <td class="text-nowrap">{{ pair.inlet_time|date:"d M Y, H:i" }}</td>
+          <td class="text-end">{{ pair.minutes_apart }}</td>
+          <td class="text-end">{{ pair.inlet }}</td>
+          <td class="text-end">{{ pair.outlet }}</td>
+          <td class="text-end">{% include "partials/percent.html" with value=pair.efficiency %}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="6" class="text-center text-secondary py-4">No inlet and outlet readings could be matched. Try a longer period or a wider matching window.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endif %}
+{% endblock %}

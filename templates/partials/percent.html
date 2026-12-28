@@ -1,0 +1,2 @@
+{# Shows "value" as a percentage, or a dash when there is none. #}
+{% if value is None %}<span class="text-secondary">–</span>{% else %}<strong{% if value < 0 %} class="text-danger"{% endif %}>{{ value|floatformat:1 }}%</strong>{% endif %}

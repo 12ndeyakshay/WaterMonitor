@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}Page not found{% endblock %}
+{% block content %}
+<h1 class="page-title">Page not found</h1>
+<p>The page may have been moved, or the address may be mistyped.</p>
+<a class="btn btn-primary" href="{% url 'dashboard:home' %}">Go to dashboard</a>
+{% endblock %}
+{% block guest_content %}
+<h1 class="page-title">Page not found</h1>
+<p>The page may have been moved, or the address may be mistyped.</p>
+<a class="btn btn-primary" href="{% url 'accounts:login' %}">Log in</a>
+{% endblock %}
