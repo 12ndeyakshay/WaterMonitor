@@ -424,3 +424,7 @@ python manage.py test
 - Secrets are read from `.env`, which Git ignores.
 - `DEBUG` is off unless `.env` turns it on. With it off, the site requires HTTPS.
 - Users are deactivated rather than deleted, so their records keep an author.
+
+## Licence
+
+Released under the [MIT License](LICENSE).
