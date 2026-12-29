@@ -17,7 +17,7 @@ from core.exports import safe_cell
 from core.models import AuditLog
 
 from . import importer
-from .models import Parameter, Reading, UploadHistory
+from .models import Parameter, Reading, RefusedDuplicate, UploadHistory
 from .tests import ReadingsTestCase
 
 HEADER = "site_code,date,time,ph,bod\n"
@@ -150,6 +150,15 @@ class RejectedRowTests(UploadTestCase):
     def test_duplicate_of_a_saved_reading(self):
         response = self.upload(HEADER + "UP-01-IN,2026-01-10,09:30:20,7,1\n")
         self.assert_rejected(response, "already saved")
+        self.assertEqual(
+            RefusedDuplicate.objects.get().reading_at, self.reading.reading_at
+        )
+
+    def test_only_duplicate_rows_are_counted_as_duplicates(self):
+        self.upload(HEADER + GOOD_ROW + GOOD_ROW + "UP-01-IN,2026-02-02,09:30,99,1\n")
+        self.assertEqual(RefusedDuplicate.objects.count(), 1)
+        self.upload(HEADER + GOOD_ROW)
+        self.assertEqual(RefusedDuplicate.objects.count(), 1)
 
     def test_inactive_site(self):
         self.site.is_active = False

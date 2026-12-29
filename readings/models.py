@@ -160,6 +160,28 @@ def update_last_data_received(site_ids):
         )
 
 
+class RefusedDuplicate(models.Model):
+    """
+    A reading that was sent again, although its site already had one for that time.
+
+    The second reading is not saved. This only remembers that it happened, because
+    many repeats can mean that a device or a person sends the same data twice.
+    """
+
+    site = models.ForeignKey(
+        Site, on_delete=models.CASCADE, related_name="refused_duplicates"
+    )
+    reading_at = models.DateTimeField("reading date and time (IST)", db_index=True)
+    created_at = models.DateTimeField("refused at", auto_now_add=True)
+
+    class Meta:
+        ordering = ["-created_at", "-pk"]
+
+    def __str__(self):
+        local_time = timezone.localtime(self.reading_at)
+        return f"Repeat of {self.site.code} at {local_time:%d %b %Y, %H:%M}"
+
+
 class UploadHistoryQuerySet(models.QuerySet):
     def visible_to(self, user):
         """Super Admins see every upload; operators see their own."""

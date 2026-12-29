@@ -12,7 +12,7 @@ from accounts.models import User
 from core.models import AuditLog
 from stations.models import STP, Site, State
 
-from .models import Parameter, Reading
+from .models import Parameter, Reading, RefusedDuplicate
 
 
 class ReadingsTestCase(TestCase):
@@ -152,6 +152,17 @@ class ReadingEntryTests(ReadingsTestCase):
 
 
 class DuplicateTests(ReadingsTestCase):
+    def test_refused_duplicate_is_counted(self):
+        self.add(reading_at_0="2026-01-10", reading_at_1="09:30")
+        refused = RefusedDuplicate.objects.get()
+        self.assertEqual(
+            (refused.site, refused.reading_at), (self.site, self.reading.reading_at)
+        )
+        # Other mistakes, and a good reading, are not duplicates.
+        for changes in [{"ph": "15"}, {"reading_at_0": ""}, {"site": ""}, {}]:
+            self.add(**changes)
+        self.assertEqual(RefusedDuplicate.objects.count(), 1)
+
     def test_same_site_and_time_is_rejected(self):
         self.add()
         self.assertContains(self.add(), "already exists")

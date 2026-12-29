@@ -1,0 +1,20 @@
+{# How many sensors are healthy. Expects "sensors", made by dashboard/services.py. #}
+<section class="card mb-3" id="sensor-health"><div class="card-body">
+  <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <h2 class="chart-title mb-0"><i class="bi bi-heart-pulse" aria-hidden="true"></i> Sensor health</h2>
+    <a href="{% url 'trust:sensor_list' %}{% querystring from_date=None to_date=None site_type=None category=None min_capacity=None max_capacity=None %}">View sensors</a>
+  </div>
+  <p class="chart-note">Can the readings be trusted? Always the last {{ sensors.days }} days, whatever dates are chosen.</p>
+  {% if sensors.total %}
+  <div class="row g-3">
+    {% for status, count in sensors.counts.items %}
+    <div class="col-6 col-lg-3">
+      <div class="stat-value">{{ count }}</div>
+      {% include "trust/status_badge.html" %}
+    </div>
+    {% endfor %}
+  </div>
+  {% else %}
+  <p class="text-secondary mb-0">No sensors to check yet. They appear once active sites have readings.</p>
+  {% endif %}
+</div></section>

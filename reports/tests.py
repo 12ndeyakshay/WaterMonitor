@@ -1,5 +1,5 @@
 import csv
-from datetime import date, datetime
+from datetime import date, datetime, timedelta
 from decimal import Decimal
 from io import BytesIO, StringIO
 from unittest.mock import patch
@@ -8,7 +8,7 @@ from django.urls import reverse
 from openpyxl import load_workbook
 
 from alerts.models import ParameterThreshold
-from readings.models import Parameter, Reading
+from readings.models import Parameter, Reading, RefusedDuplicate
 from readings.tests import ReadingsTestCase
 from stations.models import STP, Site, State
 
@@ -166,6 +166,70 @@ class ReportContentTests(ReportsTestCase):
         )
         self.assertIn("Offline, last reading", inlet["Status now"])
         self.assertIsNone(rows[str(self.pune), "Inlet"]["Expected"])
+
+
+    def test_availability_counts_refused_duplicates(self):
+        for day in (1, 2, 40):  # The last one is outside the chosen dates.
+            RefusedDuplicate.objects.create(
+                site=self.site, reading_at=self.ist(2026, 3, 1) + timedelta(days=day - 1)
+            )
+        rows = {
+            (row["STP"], row["Site type"]): row["Duplicates refused"]
+            for row in self.rows("availability")
+        }
+        self.assertEqual(rows[str(self.kanpur), "Inlet"], 2)
+        self.assertEqual(rows[str(self.kanpur), "Outlet"], 0)
+        self.assertEqual(self.summary("availability")["Duplicates refused"], 2)
+        self.assertEqual(self.summary("data-quality")["Duplicates refused"], 2)
+
+
+class DataQualityTests(ReportsTestCase):
+    """Pune's inlet sends pH every hour on 10 March: stuck for 9 hours, then a jump."""
+
+    DAY = {"from_date": "2026-03-10", "to_date": "2026-03-10"}
+
+    @classmethod
+    def setUpTestData(cls):
+        super().setUpTestData()
+        Site.objects.filter(pk=cls.other_site.pk).update(
+            expected_interval=60, installation_date=date(2026, 1, 1)
+        )
+        for hour, value in enumerate([7.2] * 10 + [12, 7.1]):
+            cls.read(cls.other_site, 10, hour, ph=value)
+
+    def test_one_sensor(self):
+        [row] = self.rows("data-quality", stp=self.pune.pk, parameter=self.ph().pk, **self.DAY)
+        self.assertEqual(
+            list(row.values())[:-1],
+            # 24 hours expected, 12 received, and only the last one looks normal.
+            [str(self.pune), "Inlet", "pH", 4, "Needs attention", "Silent",
+             24, 12, 12, 9.0, 1],
+        )
+        self.assertEqual(row["Last value (IST)"], self.ist(2026, 3, 10, 11))
+
+    def test_summary_and_order(self):
+        # Kanpur has no interval, so its few good readings give a full score.
+        slug, dates = "data-quality", {"to_date": "2026-03-10"}
+        names = [row["Status"] for row in self.rows(slug, **dates)]
+        self.assertEqual(names[0], "Needs attention")
+        self.assertEqual(names[-1], "Healthy")
+        summary = self.summary(slug, **dates)
+        self.assertEqual(summary["Sensors"], len(names))
+        self.assertEqual(summary["Needs attention"], names.count("Needs attention"))
+
+    def test_nothing_to_check(self):
+        summary = self.summary("data-quality", from_date="2020-01-01", to_date="2020-01-02")
+        self.assertEqual(summary["Sensors"], 0)
+        self.assertIsNone(summary["Average score"])
+
+    def test_at_most_31_days(self):
+        response = self.page("data-quality", from_date="2026-02-01")
+        self.assertContains(response, "Choose at most 31 days.")
+        self.assertNotContains(self.page("daily", from_date="2026-02-01"), "Choose at most")
+
+    @staticmethod
+    def ph():
+        return Parameter.objects.get(code="ph")
 
 
 class FilterTests(ReportsTestCase):

@@ -26,7 +26,7 @@ class ReportListView(TemplateView):
 
 
 class ReportView(TemplateView):
-    """Any of the eight reports as a web page."""
+    """Any of the reports as a web page."""
 
     template_name = "reports/report.html"
     rows_per_page = 50

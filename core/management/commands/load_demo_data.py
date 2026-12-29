@@ -19,7 +19,7 @@ from accounts.models import User
 from alerts.models import Alert, ParameterThreshold
 from alerts.services import create_alerts
 from core import demo
-from readings.models import Parameter, Reading, update_last_data_received
+from readings.models import Parameter, Reading, RefusedDuplicate, update_last_data_received
 from stations.models import STP, Site, State
 from tickets.models import Ticket
 from tickets.services import open_tickets
@@ -178,6 +178,14 @@ class Command(BaseCommand):
 
         Reading.objects.bulk_create(readings)
         update_last_data_received([site.pk])
+        if site.code == demo.STUCK_SENSOR[0]:
+            # This site also sent some of its readings twice.
+            RefusedDuplicate.objects.bulk_create(
+                [
+                    RefusedDuplicate(site=site, reading_at=reading.reading_at)
+                    for reading in readings[-5:]
+                ]
+            )
         return readings
 
     def create_alerts(self, readings, operator):

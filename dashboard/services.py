@@ -6,10 +6,11 @@ Which filter affects what:
 - Site type affects the sites, readings and alerts.
 - The date range affects readings, alerts and efficiency. STP and site totals,
   online/offline and "today" always describe the present.
+- Sensor health always covers the last days, like the Sensor health page.
 """
 
 from collections import Counter
-from datetime import timedelta
+from datetime import datetime, time, timedelta
 
 from django.db.models import Count
 from django.db.models.functions import TruncDate
@@ -21,6 +22,8 @@ from analytics.efficiency import EFFICIENCY_PARAMETERS, efficiency_by_stp
 from analytics.forms import WindowField
 from readings.models import Reading
 from stations.models import STP, Site
+from trust.checks import check_sensors, count_by_status
+from trust.forms import SensorListForm
 
 SITE_STATUSES = [
     ("online", "Online"),
@@ -28,6 +31,21 @@ SITE_STATUSES = [
     ("unscheduled", "No schedule"),
     ("inactive", "Not monitored"),
 ]
+
+
+def sensor_health(stps, site_type=""):
+    """
+    Count the sensors by health, over the same days as the Sensor health page
+    shows at first. The dates above the dashboard are not used: a sensor that was
+    stuck last month says nothing about today's readings.
+    """
+    sites = Site.objects.filter(stp__in=stps)
+    if site_type:
+        sites = sites.filter(site_type=site_type)
+    days = SensorListForm.default_days
+    midnight = timezone.make_aware(datetime.combine(timezone.localdate(), time.min))
+    sensors = check_sensors(sites, midnight - timedelta(days=days - 1), timezone.now())
+    return {"days": days, "total": len(sensors), "counts": count_by_status(sensors)}
 
 
 def build_dashboard(stps, start, end, site_type=""):

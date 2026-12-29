@@ -19,6 +19,7 @@ class ReportForm(STPPeriodForm):
     window = WindowField()
 
     def __init__(self, data, *args, user, report_type, **kwargs):
+        self.max_days = report_type.max_days
         super().__init__(data, *args, user=user, **kwargs)
         self.fields["site"].queryset = Site.objects.visible_to(user)
         self.fields["parameter"].queryset = Parameter.objects.filter(

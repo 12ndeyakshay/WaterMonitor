@@ -21,7 +21,7 @@ from stations.models import Site
 from .filters import ReadingFilter
 from .forms import ReadingForm, UploadForm
 from .importer import ALL_COLUMNS, FileError, import_file
-from .models import Parameter, Reading, UploadHistory
+from .models import Parameter, Reading, RefusedDuplicate, UploadHistory
 
 # Everyone can look, operators and customers only at their own STPs. Super Admins and
 # operators can add and edit. Only Super Admins can delete.
@@ -107,6 +107,13 @@ class ReadingCreateView(ReadingFormMixin, CreateView):
     def form_valid(self, form):
         form.instance.created_by = self.request.user
         return super().form_valid(form)
+
+    def form_invalid(self, form):
+        # The form already shows the error. Here the repeat is only counted.
+        sent = form.instance
+        if Reading.objects.filter(site=sent.site_id, reading_at=sent.reading_at).exists():
+            RefusedDuplicate.objects.create(site=sent.site, reading_at=sent.reading_at)
+        return super().form_invalid(form)
 
 
 class ReadingUpdateView(ReadingFormMixin, VisibleReadingsMixin, UpdateView):

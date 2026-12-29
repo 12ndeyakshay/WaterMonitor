@@ -21,7 +21,7 @@ from core.audit import record
 from core.models import AuditLog
 from stations.models import Site
 
-from .models import Reading, UploadHistory, update_last_data_received
+from .models import Reading, RefusedDuplicate, UploadHistory, update_last_data_received
 
 REQUIRED_COLUMNS = ["site_code", "date", "time"]
 ALL_COLUMNS = [*REQUIRED_COLUMNS, *Reading.PARAMETER_FIELDS]
@@ -290,7 +290,8 @@ def import_file(uploaded_file, user):
     if not rows:
         raise FileError("The file has headers but no data.")
 
-    for number, message in find_duplicates(readings).items():
+    duplicates = find_duplicates(readings)
+    for number, message in duplicates.items():
         errors.append((number, "", message))
     errors.sort(key=lambda error: error[0])
 
@@ -309,7 +310,17 @@ def import_file(uploaded_file, user):
             }
             for number, column, message in errors[:MAX_SAVED_ERRORS]
         ]
-        upload.save()
+        with transaction.atomic():
+            upload.save()
+            # Counted in the reports, see RefusedDuplicate.
+            RefusedDuplicate.objects.bulk_create(
+                [
+                    RefusedDuplicate(site=reading.site, reading_at=reading.reading_at)
+                    for number, reading in readings
+                    if number in duplicates
+                ],
+                batch_size=500,
+            )
         return upload
 
     try:

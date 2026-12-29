@@ -159,6 +159,14 @@ STATUSES = {
 }
 
 
+def count_by_status(sensors):
+    """Return {status: number of sensors}, with 0 for a status nobody has."""
+    counts = dict.fromkeys(STATUSES, 0)
+    for sensor in sensors:
+        counts[sensor.status] += 1
+    return counts
+
+
 def check_sensor(site, rule, points, start, end):
     """
     Run every check on one sensor.

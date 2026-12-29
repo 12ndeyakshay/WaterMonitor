@@ -96,6 +96,45 @@ class CardTests(DashboardTestCase):
         self.assertEqual(self.values("status")["inactive"], {"Kanpur STP": 2, "Pune STP": 1})
 
 
+class SensorHealthTests(DashboardTestCase):
+    def setUp(self):
+        super().setUp()
+        # Kanpur's inlet measures pH and is fine. Its outlet has been stuck all day.
+        now = timezone.now()
+        for hours in range(9, 0, -1):
+            at = now - timedelta(hours=hours)
+            Reading.objects.create(site=self.site, reading_at=at, ph=7 + hours % 3 / 10)
+            Reading.objects.create(site=self.outlet, reading_at=at, ph=7.2)
+
+    def counts(self, **query):
+        return self.load(**query).context["sensors"]["counts"]
+
+    def test_counts_match_the_sensor_page(self):
+        counts = self.counts(stp=self.kanpur.pk)
+        self.assertEqual((counts["attention"], counts["healthy"]), (1, 1))
+        page = self.client.get("/sensors/", {"stp": self.kanpur.pk})
+        self.assertEqual(page.context["counts"], counts)
+
+    def test_filters(self):
+        self.assertEqual(self.counts(site_type="inlet", stp=self.kanpur.pk)["attention"], 0)
+        self.assertEqual(self.counts(site_type="outlet")["attention"], 1)
+        response = self.load(stp=self.pune.pk)
+        self.assertEqual(response.context["sensors"]["counts"]["attention"], 0)
+        # The link keeps the STP, but not filters the sensor page does not have.
+        response = self.load(stp=self.kanpur.pk, category="ngp")
+        self.assertContains(response, f'href="/sensors/?stp={self.kanpur.pk}"')
+
+    def test_operator_only_gets_assigned_stps(self):
+        self.kanpur.operators.clear()
+        self.pune.operators.add(self.operator)
+        self.client.force_login(self.operator)
+        self.assertEqual(self.counts()["attention"], 0)
+
+    def test_without_sensors(self):
+        Reading.objects.all().delete()
+        self.assertContains(self.load(), "No sensors to check yet.")
+
+
 class ChartTests(DashboardTestCase):
     def test_all_seven_charts_are_there(self):
         self.load()

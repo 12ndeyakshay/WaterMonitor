@@ -9,7 +9,7 @@ from core.audit import AuditedFormMixin
 from readings.models import Parameter
 from stations.models import Site
 
-from .checks import STATUSES, check_sensors
+from .checks import STATUSES, check_sensors, count_by_status
 from .forms import SensorDetailForm, SensorListForm, SensorRuleForm
 from .models import SensorRule
 
@@ -24,7 +24,7 @@ class SensorListView(ListView):
     paginate_by = 25
 
     def get_queryset(self):
-        self.counts = dict.fromkeys(STATUSES, 0)
+        self.counts = count_by_status([])
         self.form = SensorListForm(self.request.GET, user=self.request.user)
         if not self.form.is_valid():
             return []
@@ -35,8 +35,7 @@ class SensorListView(ListView):
             self.form.end,
             parameter=chosen["parameter"],
         )
-        for sensor in sensors:
-            self.counts[sensor.status] += 1
+        self.counts = count_by_status(sensors)
         if chosen["status"]:
             sensors = [item for item in sensors if item.status == chosen["status"]]
         order = list(STATUSES)

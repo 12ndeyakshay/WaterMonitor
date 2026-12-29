@@ -34,6 +34,7 @@
   {% include "dashboard/card.html" with icon="exclamation-triangle" label="Unresolved alerts" value=cards.alerts hint="In the chosen dates" %}
 </div>
 {% endwith %}
+{% include "dashboard/sensor_health.html" %}
 <div class="row g-3">
   {% for chart in dashboard.charts %}
   <div class="{% if chart.kind == 'line' %}col-12{% else %}col-xl-6{% endif %}">

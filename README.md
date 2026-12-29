@@ -50,6 +50,7 @@ The project was built one module at a time. Each stage was tested before the nex
 | 10 | Demo data, screenshots, deployment checks | `core`, `config` | Done |
 | 11 | Sensor checks and health score | `trust` | Done |
 | 12 | Maintenance tickets and technicians | `tickets` | Done |
+| 13 | Data quality report, sensor health on the dashboard | `reports`, `dashboard` | Done |
 
 ## Features
 
@@ -73,8 +74,8 @@ The project was built one module at a time. Each stage was tested before the nex
   from 0 to 100
 - Maintenance tickets that open by themselves for faulty sensors, are assigned to a
   technician, and keep a full work history
-- Dashboard with eight summary cards, seven charts and shared filters
-- Eight reports with filters and export to Excel, CSV and PDF
+- Dashboard with eight summary cards, sensor health, seven charts and shared filters
+- Nine reports with filters and export to Excel, CSV and PDF
 - Read-only REST API with tokens, filters, paging and a documentation page
 - Audit log of who changed what, and when
 - Docker setup with demo data and a simulator that adds readings every 15 minutes
@@ -228,7 +229,7 @@ WaterMonitor/
 ├── trust/               Sensor checks and health scores
 ├── tickets/             Maintenance tickets and technicians
 ├── dashboard/           First page: summary cards and charts
-├── reports/             Eight reports and their Excel, CSV and PDF export
+├── reports/             Nine reports and their Excel, CSV and PDF export
 ├── api/                 REST API and its documentation page
 ├── sample_data/         Example upload file
 ├── docs/screenshots/    Pictures for this README
@@ -292,6 +293,7 @@ Email addresses are not verified, so check who somebody is before assigning STPs
 | `stations_site` | Inlet and outlet monitoring points |
 | `readings_parameter` | Display name and unit of each parameter, filled by a migration |
 | `readings_reading` | One row per site and time, with a column per parameter |
+| `readings_refusedduplicate` | Readings that were sent again and not saved, for counting |
 | `readings_uploadhistory` | Result and errors of each uploaded file |
 | `alerts_parameterthreshold` | Allowed range of a parameter, for all STPs or one |
 | `alerts_alert` | A value outside its limit, with the limit that applied |
@@ -331,6 +333,7 @@ The filters apply to the cards and charts together:
 - **Dates** affect total readings, alerts, efficiency and the comparison and daily
   charts. STP and site totals, online/offline and today's readings always describe
   the present.
+- **Sensor health** always covers the last 7 days, and follows the other filters.
 
 Inactive sites and sites without a reporting interval count as neither online nor
 offline. Bar charts draw up to 10 rows, and **Show as table** lists all of them.
@@ -464,7 +467,8 @@ How a ticket is handled:
 | Water Quality | Every reading |
 | Treatment Efficiency | Percentage reduction of BOD, COD and TSS |
 | Parameter Exceedance | Values outside the configured limits |
-| Data Availability | Expected, received and missing readings of each site |
+| Data Availability | Expected, received, missing and refused duplicate readings of each site |
+| Data Quality | Health score, missing and suspicious readings of each sensor |
 
 - All reports filter by date, state and STP. Site and parameter are offered only
   where they make sense. For example, efficiency always needs both sites.
@@ -474,7 +478,12 @@ How a ticket is handled:
   average.
 - The exceedance report uses the limit that applied when each alert opened, and
   leaves out readings that were corrected later.
-- A report holds up to 366 days and 50,000 rows, and a PDF up to 2,000 rows.
+- The data quality report uses the checks and the score described under Sensor health.
+- A duplicate is a reading sent again, by form or file, for a site and time that already
+  has one. It is refused and counted. Uploading the same file twice counts its rows again.
+  Counting began with this version, so older repeats are not included.
+- A report holds up to 366 days and 50,000 rows, and a PDF up to 2,000 rows. The data
+  quality report holds up to 31 days, because it checks every single value.
 - **PDF limitation:** the standard PDF fonts cover Latin letters only, so Hindi
   names appear as black boxes. Excel and CSV files show them correctly.
 

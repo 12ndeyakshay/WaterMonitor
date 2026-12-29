@@ -1,5 +1,5 @@
 """
-The eight reports.
+The nine reports.
 
 Each "build_..." function receives the validated filter form and returns a
 Report: columns, rows and summary numbers. It does not know whether the result
@@ -22,8 +22,10 @@ from alerts.models import Alert
 from analytics.availability import availability_by_site, percentage
 from analytics.efficiency import EFFICIENCY_PARAMETERS, average, efficiency_by_stp
 from analytics.forms import WindowField
-from readings.models import Parameter, Reading
+from readings.models import Parameter, Reading, RefusedDuplicate
 from stations.models import STP, Site
+from trust.checks import STATUSES, check_sensors, count_by_status
+from trust.forms import MAX_DAYS as MAX_SENSOR_DAYS
 
 MAX_ROWS = 50_000
 
@@ -104,6 +106,17 @@ def chosen_exceedances(form):
         for alert in alerts
         if getattr(alert.reading, alert.parameter.code) == alert.observed_value
     ]
+
+
+def count_duplicates(form):
+    """Return {site id: readings that were sent again and refused}."""
+    return Counter(
+        RefusedDuplicate.objects.filter(
+            site__in=form.chosen_sites().filter(is_active=True),
+            reading_at__gte=form.start,
+            reading_at__lt=form.end,
+        ).values_list("site_id", flat=True)
+    )
 
 
 # 1 and 2. Daily and monthly STP reports
@@ -446,6 +459,7 @@ def build_exceedance(form):
 
 def build_availability(form):
     results = availability_by_site(form.chosen_sites(), form.start, form.end)
+    duplicates = count_duplicates(form)
     now = timezone.now()
     rows = []
     for result in results:
@@ -464,6 +478,7 @@ def build_availability(form):
                 result.received,
                 result.missing,
                 rounded(result.percent, 1),
+                duplicates[site.pk],
                 site.last_data_received,
                 state_now,
             ]
@@ -479,6 +494,7 @@ def build_availability(form):
             Column("Received"),
             Column("Missing"),
             Column("Availability (%)", width=1.5),
+            Column("Duplicates refused", width=1.4),
             Column("Last reading (IST)", numeric=False, width=2.4),
             Column("Status now", numeric=False, width=2.8),
         ],
@@ -490,15 +506,90 @@ def build_availability(form):
             ("Received", received),
             ("Missing", expected - received),
             ("Availability (%)", rounded(percentage(received, expected), 1)),
+            ("Duplicates refused", sum(duplicates[result.site.pk] for result in results)),
         ],
         notes=[
             "Received counts the reporting slots that have at least one reading. Sites "
             "without an expected interval get no percentage.",
+            DUPLICATES_NOTE,
             "Last reading and status describe the present, not the chosen dates.",
         ],
     )
 
 
+# 9. Data quality report
+
+
+def build_quality(form):
+    sensors = check_sensors(
+        form.chosen_sites(),
+        form.start,
+        form.end,
+        parameter=form.cleaned_data.get("parameter"),
+    )
+    # The sensors that need attention come first.
+    order = list(STATUSES)
+    sensors.sort(key=lambda sensor: (order.index(sensor.status), sensor.score or 0))
+    counts = count_by_status(sensors)
+    scores = [sensor.score for sensor in sensors if sensor.score is not None]
+    rows = []
+    for sensor in sensors:
+        problem_now = "Silent" if sensor.is_silent else "Stuck" if sensor.is_stuck_now else None
+        longest = max((run.hours for run in sensor.stuck), default=None)
+        rows.append(
+            [
+                str(sensor.site.stp),
+                sensor.site.get_site_type_display(),
+                str(sensor.parameter),
+                sensor.score,
+                STATUSES[sensor.status],
+                problem_now,
+                sensor.expected,
+                sensor.received,
+                sensor.missing,
+                rounded(longest, 1),
+                len(sensor.jumps),
+                sensor.last_reading,
+            ]
+        )
+    return Report(
+        columns=[
+            STP_COLUMN,
+            TYPE_COLUMN,
+            Column("Parameter", numeric=False, width=2),
+            Column("Score (0-100)"),
+            Column("Status", numeric=False, width=2),
+            Column("Problem", numeric=False, width=1.4),
+            Column("Expected", width=1.4),
+            Column("Received", width=1.4),
+            Column("Missing"),
+            Column("Longest same value (hours)", width=1.5),
+            Column("Sudden changes", width=1.4),
+            Column("Last value (IST)", numeric=False, width=2.4),
+        ],
+        rows=rows,
+        summary=[
+            ("Sensors", len(sensors)),
+            *[(label, counts[status]) for status, label in STATUSES.items()],
+            ("Average score", rounded(sum(scores) / len(scores), 1) if scores else None),
+            ("Duplicates refused", sum(count_duplicates(form).values())),
+        ],
+        notes=[
+            "A sensor is one parameter at one active site. Score = slots with a "
+            "normal-looking reading / expected slots x 100. Without an expected "
+            "interval, the score is the share of received readings that look normal.",
+            "Suspicious does not mean wrong. It means that a person should have a look. "
+            "The limits of the checks are set under Sensor health > Check settings.",
+            "Problem shows a sensor that was silent or stuck at the end of the period.",
+            f"{DUPLICATES_NOTE} The Data Availability Report counts them for each site.",
+        ],
+    )
+
+
+DUPLICATES_NOTE = (
+    "Duplicates refused are readings that were sent again for a site and time that "
+    "already had one. They were not saved."
+)
 STATUS_NAMES = {"online": "Online", "offline": "Offline", "unscheduled": "No schedule"}
 INLET_OUTLET_PARAMETERS = [
     code for code in Reading.PARAMETER_FIELDS if code != "totalizer"
@@ -517,6 +608,7 @@ class ReportType:
     # Filters besides the dates, state and STP, which every report has.
     extra_filters: tuple = ("site", "parameter")
     parameters: list = field(default_factory=lambda: Reading.PARAMETER_FIELDS)
+    max_days: int = 366
 
 
 REPORT_TYPES = {
@@ -563,6 +655,11 @@ REPORT_TYPES = {
             "availability", "Data Availability Report",
             "Expected, received and missing readings of each site.",
             "broadcast", build_availability, extra_filters=("site",),
+        ),
+        ReportType(
+            "data-quality", "Data Quality Report",
+            "Health score and suspicious readings of each sensor.",
+            "heart-pulse", build_quality, max_days=MAX_SENSOR_DAYS,
         ),
     ]
 }
