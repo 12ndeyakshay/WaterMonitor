@@ -1,0 +1,11 @@
+<details class="mb-3">
+  <summary>How this is calculated</summary>
+  <ul class="text-secondary mt-2 mb-0">
+    <li>A sensor is one parameter at one site, for example pH at an outlet.</li>
+    <li><strong>Score:</strong> of all the readings the sensor should have sent, the percentage that arrived and looked normal. Without a reporting interval, only the readings that arrived are judged.</li>
+    <li><strong>Same value:</strong> the value did not change for the hours set for that parameter, over at least 4 readings.</li>
+    <li><strong>Sudden change:</strong> the value is far from the middle value of up to 5 readings before it.</li>
+    <li><strong>Healthy</strong> is a score of 90 or more, and <strong>Watch</strong> is 70 to 89. A sensor that is silent or stuck at the end of the period always needs attention. Silent means no value for two intervals.</li>
+    <li>Suspicious does not mean wrong. It means that a person should have a look.</li>
+  </ul>
+</details>

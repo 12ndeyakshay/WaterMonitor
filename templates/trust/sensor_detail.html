@@ -1,0 +1,75 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ parameter.name }} sensor, {{ site.name }}{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1">{{ parameter.name }} sensor at <a href="{{ site.get_absolute_url }}">{{ site.name }}</a></h1>
+<p>{{ site.stp.name }} · <a href="{% url 'trust:sensor_list' %}">All sensors</a></p>
+{% url 'trust:sensor_detail' site.pk parameter.code as clear_url %}
+{% include "partials/filter_panel.html" %}
+{% include "trust/method.html" %}
+{% if sensor %}
+<div class="card mb-3"><div class="card-body">
+  <dl class="details report-summary mb-0">
+    <div><dt>Score</dt><dd>{% if sensor.score is None %}–{% else %}{{ sensor.score }} / 100{% endif %}</dd></div>
+    <div><dt>Status</dt><dd>{% include "trust/status_badge.html" with status=sensor.status %}</dd></div>
+    <div><dt>Expected</dt><dd>{{ sensor.expected|default_if_none:"No schedule" }}</dd></div>
+    <div><dt>Received</dt><dd>{{ sensor.received }}</dd></div>
+    <div><dt>Missing</dt><dd>{{ sensor.missing|default_if_none:"–" }}</dd></div>
+    <div><dt>Looked normal</dt><dd>{{ sensor.trusted }}</dd></div>
+  </dl>
+</div></div>
+{% if sensor.is_silent %}
+<div class="alert alert-danger">Silent: this sensor has stopped sending values. {% if sensor.last_reading %}The last one came on {{ sensor.last_reading|date:"d M Y, H:i" }}.{% else %}None arrived in this period.{% endif %}</div>
+{% endif %}
+{% if sensor.is_stuck_now %}
+<div class="alert alert-danger">Stuck: this sensor keeps sending the same value.</div>
+{% endif %}
+<section class="card mb-3"><div class="card-body">
+  <h2 class="chart-title">{{ parameter }}</h2>
+  <p class="chart-note">Every value in the period. Red dots are suspicious.</p>
+  {% if chart.values %}
+  <div class="chart-area" style="height: 280px"><canvas id="sensor-chart" role="img" aria-label="{{ parameter }} over time. Suspicious values are listed in the table below."></canvas></div>
+  {{ chart|json_script:"sensor-data" }}
+  {% else %}
+  <p class="text-secondary text-center py-5 mb-0">No values in this period.</p>
+  {% endif %}
+</div></section>
+<h2 class="h5 mb-3">Suspicious values</h2>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table align-middle mb-0">
+      <thead><tr><th>Problem</th><th>When (IST)</th><th class="text-end">Value</th><th>Details</th></tr></thead>
+      <tbody>
+        {% for run in sensor.stuck %}
+        <tr>
+          <td>Same value</td>
+          <td>{{ run.start|date:"d M Y, H:i" }} to {{ run.end|date:"d M Y, H:i" }}</td>
+          <td class="text-end">{{ run.value }}</td>
+          <td>No change for {{ run.hours|floatformat }} hours, in {{ run.count }} readings</td>
+        </tr>
+        {% endfor %}
+        {% for jump in sensor.jumps %}
+        <tr>
+          <td>Sudden change</td>
+          <td>{{ jump.at|date:"d M Y, H:i" }}</td>
+          <td class="text-end">{{ jump.value }}</td>
+          <td>The readings before it were around {{ jump.usual|floatformat:"-2" }}</td>
+        </tr>
+        {% endfor %}
+        {% if not sensor.stuck and not sensor.jumps %}
+        <tr><td colspan="4" class="text-center text-secondary py-4">Nothing suspicious in the values that arrived.</td></tr>
+        {% endif %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% elif form.is_valid %}
+<div class="card"><div class="card-body text-secondary">{% if site.is_active %}This site has not measured {{ parameter.name }} recently.{% else %}Monitoring is switched off for this site, so its sensors are not checked.{% endif %}</div></div>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if chart.values %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.9/dist/chart.umd.min.js" integrity="sha384-b0GXujLkk9eYYSmcSfoyZbfyElGAQnDyY0skCHSG6w3JgTMFnz11ggrTAr7seu9f" crossorigin="anonymous"></script>
+<script src="{% static 'js/sensor.js' %}"></script>
+{% endif %}
+{% endblock %}

@@ -8,6 +8,7 @@
   </div>
   <div>
     <a class="btn btn-outline-primary" href="{% url 'readings:reading_list' %}?site={{ site.pk }}">View readings</a>
+    <a class="btn btn-outline-primary" href="{% url 'trust:sensor_list' %}?stp={{ site.stp_id }}">Sensor health</a>
     {% if user.can_enter_readings and site.is_active %}<a class="btn btn-outline-primary" href="{% url 'readings:reading_create' %}?site={{ site.pk }}">Add reading</a>{% endif %}
     {% if user.is_super_admin %}
     <a class="btn btn-primary" href="{% url 'stations:site_update' site.pk %}">Edit</a>

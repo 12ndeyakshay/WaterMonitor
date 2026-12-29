@@ -30,6 +30,9 @@
     <a class="nav-link {% if 'analytics:availability' in current %}active{% endif %}" href="{% url 'analytics:availability' %}">
       <i class="bi bi-broadcast" aria-hidden="true"></i> Data availability
     </a>
+    <a class="nav-link {% if 'trust:' in current %}active{% endif %}" href="{% url 'trust:sensor_list' %}">
+      <i class="bi bi-heart-pulse" aria-hidden="true"></i> Sensor health
+    </a>
     <a class="nav-link {% if 'reports:' in current %}active{% endif %}" href="{% url 'reports:report_list' %}">
       <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Reports
     </a>

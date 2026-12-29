@@ -22,6 +22,13 @@ PLANTS = [
 # This site has stopped sending data, to show what an offline site looks like.
 SILENT_SITE_CODE = f"{CODE_PREFIX}04-OUT"
 
+# Three faulty sensors for the Sensor health page: (site code, parameter).
+# The stuck value is inside the example limits, so no alert ever notices it.
+STUCK_SENSOR = (f"{CODE_PREFIX}02-OUT", "ph")
+STUCK_VALUE = 7.2
+DEAD_SENSOR = (f"{CODE_PREFIX}01-OUT", "temperature")
+JUMPY_SENSOR = (f"{CODE_PREFIX}03-IN", "ph")
+
 FIRST_TOTALIZER = 100_000
 
 
@@ -63,3 +70,15 @@ def make_values(random, site, minutes, last_totalizer):
         # MLD is million litres per day, and one million litres is 1000 m³.
         "totalizer": round(float(last_totalizer) + flow * 1000 * minutes / (24 * 60)),
     }
+
+
+def add_faults(random, site, values):
+    """Change "values" the way the faulty sensors would."""
+    for (site_code, parameter), fault in [
+        (STUCK_SENSOR, lambda value: STUCK_VALUE),
+        (DEAD_SENSOR, lambda value: None),
+        # Now and then a value far too high, but still possible (pH ends at 14).
+        (JUMPY_SENSOR, lambda value: 12.5 if random.random() < 0.05 else value),
+    ]:
+        if site.code == site_code:
+            values[parameter] = fault(values[parameter])

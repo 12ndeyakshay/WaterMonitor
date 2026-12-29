@@ -159,6 +159,9 @@ class Command(BaseCommand):
                 delay = self.random.randint(0, self.minutes // 16)
             values = demo.make_values(self.random, site, self.minutes, totalizer)
             totalizer = values["totalizer"]
+            # The faulty sensors broke two days ago.
+            if moment > now - timedelta(days=2):
+                demo.add_faults(self.random, site, values)
             reading = Reading(
                 site=site, reading_at=moment + timedelta(minutes=delay), **values
             )

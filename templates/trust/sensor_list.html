@@ -1,0 +1,41 @@
+{% extends "base.html" %}
+{% block title %}Sensor health{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="page-title mb-0">Sensor health</h1>
+  <a class="btn btn-outline-primary" href="{% url 'trust:rule_list' %}">Check settings</a>
+</div>
+<p class="text-secondary">Can the readings be trusted? A value inside its limits can still come from a stuck or broken sensor.</p>
+{% url 'trust:sensor_list' as clear_url %}
+{% include "partials/filter_panel.html" %}
+{% include "trust/method.html" %}
+<div class="row g-3 mb-3">
+  {% include "dashboard/card.html" with icon="exclamation-octagon" label="Needs attention" value=counts.attention %}
+  {% include "dashboard/card.html" with icon="eye" label="Watch" value=counts.watch %}
+  {% include "dashboard/card.html" with icon="check-circle" label="Healthy" value=counts.healthy %}
+  {% include "dashboard/card.html" with icon="question-circle" label="Not enough data" value=counts.unknown %}
+</div>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Sensor</th><th class="text-end">Score</th><th>Status</th><th class="text-end">Missing</th><th class="text-end">Same value</th><th class="text-end">Sudden changes</th><th>Last value (IST)</th></tr></thead>
+      <tbody>
+        {% for sensor in sensors %}
+        <tr>
+          <td><a href="{% url 'trust:sensor_detail' sensor.site.pk sensor.parameter.code %}{% querystring page=None status=None state=None stp=None parameter=None %}"><strong>{{ sensor.parameter.name }}</strong></a><div class="text-secondary small">{{ sensor.site.name }}, {{ sensor.site.stp.name }}</div></td>
+          <td class="text-end"><strong>{{ sensor.score|default_if_none:"–" }}</strong></td>
+          <td>{% include "trust/status_badge.html" with status=sensor.status %}{% if sensor.is_silent %}<div class="text-secondary small">Silent</div>{% endif %}{% if sensor.is_stuck_now %}<div class="text-secondary small">Stuck</div>{% endif %}</td>
+          <td class="text-end">{{ sensor.missing|default_if_none:"–" }}</td>
+          <td class="text-end">{{ sensor.stuck|length }}</td>
+          <td class="text-end">{{ sensor.jumps|length }}</td>
+          <td class="text-nowrap">{{ sensor.last_reading|date:"d M Y, H:i"|default:"None in this period" }}</td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">No sensors to show. Sensors appear here once their sites have readings.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

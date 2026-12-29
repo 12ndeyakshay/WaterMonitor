@@ -22,6 +22,10 @@ All plants and numbers shown are made up (see [Demo data](#demo-data)).
 |---|---|
 | ![Data availability](docs/screenshots/availability.png) | ![Daily report](docs/screenshots/report.png) |
 
+Sensor health: this pH is within its limits, so no alert opened, but the sensor is stuck.
+
+![A stuck pH sensor](docs/screenshots/sensor.png)
+
 <img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="260">
 
 ## Modules
@@ -40,6 +44,7 @@ The project was built one module at a time. Each stage was tested before the nex
 | 8 | Reports (Excel, CSV, PDF) | `reports` | Done |
 | 9 | REST API and API documentation | `api` | Done |
 | 10 | Demo data, screenshots, deployment checks | `core`, `config` | Done |
+| 11 | Sensor checks and health score | `trust` | Done |
 
 ## Features
 
@@ -59,6 +64,8 @@ The project was built one module at a time. Each stage was tested before the nex
   resolved, with a full history
 - Treatment efficiency for BOD, COD and TSS, with a documented matching method
 - Data availability by site and by STP, with a reporting schedule for each site
+- Sensor health: finds stuck, jumping and silent sensors, and gives each a score
+  from 0 to 100
 - Dashboard with eight summary cards, seven charts and shared filters
 - Eight reports with filters and export to Excel, CSV and PDF
 - Read-only REST API with tokens, filters, paging and a documentation page
@@ -148,7 +155,9 @@ It creates `demo_admin`, `demo_operator`, `demo_viewer` and `demo_customer`, and
 password for them once. `DB_NAME` applies to that terminal window only: open a new
 one to return to your own data. Delete `demo.sqlite3` to remove the demo.
 
-The limits it adds are examples, not a regulatory standard.
+The limits it adds are examples, not a regulatory standard. Three sensors are faulty on
+purpose, to show the Sensor health page: a stuck pH (`DEMO-02-OUT`), a silent
+temperature (`DEMO-01-OUT`) and a jumping pH (`DEMO-03-IN`).
 
 ## Docker
 
@@ -208,6 +217,7 @@ WaterMonitor/
 ├── readings/            Parameters and water quality readings
 ├── alerts/              Limits, alerts and their history
 ├── analytics/           Efficiency and data availability calculations
+├── trust/               Sensor checks and health scores
 ├── dashboard/           First page: summary cards and charts
 ├── reports/             Eight reports and their Excel, CSV and PDF export
 ├── api/                 REST API and its documentation page
@@ -236,6 +246,8 @@ turns that data into HTML.
 | See upload history | All | Own uploads | No | No |
 | Delete readings | Yes | No | No | No |
 | View efficiency and data availability | All | Assigned STPs | All | Assigned STPs |
+| View sensor health | All | Assigned STPs | All | Assigned STPs |
+| Change the sensor checks | Yes | No | No | No |
 | View and export reports | All | Assigned STPs | All | Assigned STPs |
 | Read the API | All | Assigned STPs | All | Assigned STPs |
 | View limits | All | General and assigned STPs | All | General and assigned STPs |
@@ -270,6 +282,7 @@ Email addresses are not verified, so check who somebody is before assigning STPs
 | `alerts_parameterthreshold` | Allowed range of a parameter, for all STPs or one |
 | `alerts_alert` | A value outside its limit, with the limit that applied |
 | `alerts_alertevent` | Each step in an alert's history |
+| `trust_sensorrule` | When values of a parameter look suspicious, filled by a migration |
 | `authtoken_token` | API tokens, at most one for each user |
 | `core_auditlog` | History of changes |
 
@@ -358,6 +371,38 @@ without one are listed but get no percentage.
 - A site is offline when its newest reading is older than two intervals.
 - Only active sites are included, and the current interval is used for the whole
   period.
+
+## Sensor health
+
+Limits and alerts ask "is the water good?". Sensor health asks "can this reading be
+trusted?". A pH of 7.2 is a fine value, but not when it stays at exactly 7.2 all day.
+A sensor here is one parameter at one site.
+
+| Check | A value is suspicious when |
+|---|---|
+| Same value | It did not change for a number of hours, over at least 4 readings |
+| Sudden change | It is far from the middle value (median) of up to 5 readings before it |
+| Missing | An expected reading did not arrive |
+
+`Score = slots with a normal-looking reading / expected slots x 100`
+
+- Slots work as in Data availability. A site without an interval is judged only on the
+  readings that arrived.
+- 90 or more is **Healthy**, 70 to 89 is **Watch**, and less **Needs attention**. A
+  sensor that is stuck or silent (no value for two intervals) at the end of the period
+  always needs attention.
+- A Super Admin sets the hours and the percentage for each parameter under **Sensor
+  health > Check settings**. The project starts with 7 hours. These are starting
+  values, not a standard. A parameter measured less often than the others, such as a
+  daily laboratory test, can have its own interval.
+- Flow may repeat zero, because a plant can be stopped. The totalizer is only checked
+  for missing readings.
+- A sensor is listed if it sent a value in the 30 days before its site's newest reading.
+- Results are calculated when the page opens and are not stored, so changed settings
+  apply to old readings too. One page covers up to 31 days.
+
+**Limitation:** suspicious does not mean wrong. Very steady water can look stuck, and a
+real pollution event can look like a sudden change. A person has to decide.
 
 ## Reports
 

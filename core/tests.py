@@ -130,6 +130,10 @@ class SimulateReadingsTests(TestCase):
         )
         patcher.start()
         self.addCleanup(patcher.stop)
+        # On PostgreSQL this would close the connection that the test itself uses.
+        patcher = mock.patch.object(simulate_readings, "close_old_connections")
+        patcher.start()
+        self.addCleanup(patcher.stop)
 
     def simulate(self):
         call_command("simulate_readings", stdout=StringIO())

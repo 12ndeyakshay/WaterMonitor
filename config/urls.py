@@ -11,6 +11,7 @@ urlpatterns = [
     path("analytics/", include("analytics.urls")),
     path("readings/", include("readings.urls")),
     path("reports/", include("reports.urls")),
+    path("sensors/", include("trust.urls")),
     path("", include("stations.urls")),
     path("", include("core.urls")),
     path("", include("dashboard.urls")),

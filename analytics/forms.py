@@ -8,7 +8,6 @@ from stations.models import STP, State
 
 from .efficiency import EFFICIENCY_PARAMETERS
 
-MAX_DAYS = 366
 FIRST_DATE = date(2000, 1, 1)  # Readings cannot be older than this either.
 
 
@@ -19,6 +18,7 @@ class PeriodForm(BootstrapFormMixin, forms.Form):
     """
 
     default_days = 30
+    max_days = 366
     defaults = {}
 
     from_date = forms.DateField(widget=forms.DateInput())
@@ -55,8 +55,8 @@ class PeriodForm(BootstrapFormMixin, forms.Form):
         if first and last:
             if first > last:
                 self.add_error("from_date", "This must not be after the end date.")
-            elif (last - first).days >= MAX_DAYS:
-                self.add_error("from_date", f"Choose at most {MAX_DAYS} days.")
+            elif (last - first).days >= self.max_days:
+                self.add_error("from_date", f"Choose at most {self.max_days} days.")
         return data
 
     @property

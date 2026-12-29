@@ -70,11 +70,9 @@ class Command(BaseCommand):
                 continue
             last = site.readings.exclude(totalizer=None).order_by("-reading_at").first()
             totalizer = last.totalizer if last else demo.FIRST_TOTALIZER
+            values = demo.make_values(random, site, MINUTES, totalizer)
+            demo.add_faults(random, site, values)
             # save() also checks the limits and updates "last data received".
-            Reading(
-                site=site,
-                reading_at=slot,
-                **demo.make_values(random, site, MINUTES, totalizer),
-            ).save()
+            Reading(site=site, reading_at=slot, **values).save()
             count += 1
         return count

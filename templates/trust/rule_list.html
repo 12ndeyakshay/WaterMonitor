@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Sensor check settings{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1">Sensor check settings</h1>
+<p><a href="{% url 'trust:sensor_list' %}">Sensor health</a></p>
+<p class="text-secondary">These decide when a value looks suspicious. They are starting values, not a standard: adjust them to how your plants behave.</p>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Parameter</th><th>Same value for</th><th>Zero may repeat</th><th>Sudden change</th><th>Expected interval</th>{% if user.is_super_admin %}<th class="text-end">Actions</th>{% endif %}</tr></thead>
+      <tbody>
+        {% for rule in rules %}
+        <tr>
+          <td>{{ rule.parameter }}</td>
+          <td>{% if rule.stuck_hours %}{{ rule.stuck_hours }} hour{{ rule.stuck_hours|pluralize }}{% else %}Off{% endif %}</td>
+          <td>{{ rule.zero_is_normal|yesno:"Yes,No" }}</td>
+          <td>{% if rule.jump_percent %}More than {{ rule.jump_percent }}%{% else %}Off{% endif %}</td>
+          <td>{{ rule.get_expected_interval_display|default:"Same as the site" }}</td>
+          {% if user.is_super_admin %}<td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'trust:rule_update' rule.pk %}">Edit</a></td>{% endif %}
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

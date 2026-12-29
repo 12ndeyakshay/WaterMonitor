@@ -70,6 +70,7 @@ INSTALLED_APPS = [
     "readings",
     "alerts",
     "analytics",
+    "trust",
     "dashboard",
     "reports",
     "api",
