@@ -34,7 +34,7 @@ from django.db.models import Count, F, Min
 from django.utils import timezone
 
 from analytics.availability import OFFLINE_AFTER_INTERVALS, percentage, site_start
-from readings.models import Parameter, Reading
+from readings.models import Reading
 from stations.models import Site
 
 from .models import SensorRule
@@ -114,7 +114,8 @@ class SensorHealth:
     """The result of all checks for one sensor in one period."""
 
     site: Site
-    parameter: Parameter
+    rule: SensorRule
+    interval: timedelta | None  # How often a value should arrive
     expected: int | None  # None when there is no reporting interval
     received: int
     trusted: int  # Received, and at least one reading in the slot looks normal
@@ -124,6 +125,10 @@ class SensorHealth:
     is_stuck_now: bool
     is_silent: bool
     points: list = field(repr=False)  # [(time, value, looks suspicious)]
+
+    @property
+    def parameter(self):
+        return self.rule.parameter
 
     @property
     def missing(self):
@@ -176,7 +181,7 @@ def check_sensor(site, rule, points, start, end):
             marked.append((at, value, suspicious))
     last = points[-1][0] if points else None
 
-    expected = None
+    expected = interval = None
     is_silent = False
     received = len(marked)
     trusted = sum(not suspicious for _, _, suspicious in marked)
@@ -196,7 +201,8 @@ def check_sensor(site, rule, points, start, end):
 
     return SensorHealth(
         site=site,
-        parameter=rule.parameter,
+        rule=rule,
+        interval=interval,
         expected=expected,
         received=received,
         trusted=trusted,

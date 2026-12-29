@@ -21,6 +21,8 @@ from alerts.services import create_alerts
 from core import demo
 from readings.models import Parameter, Reading, update_last_data_received
 from stations.models import STP, Site, State
+from tickets.models import Ticket
+from tickets.services import open_tickets
 
 # Invented numbers that make the alerts page interesting. They are not a standard.
 EXAMPLE_LIMITS = [
@@ -35,6 +37,7 @@ USERS = [
     ("demo_operator", User.Role.OPERATOR),
     ("demo_viewer", User.Role.VIEWER),
     ("demo_customer", User.Role.CUSTOMER),
+    ("demo_technician", User.Role.TECHNICIAN),
 ]
 
 
@@ -80,6 +83,7 @@ class Command(BaseCommand):
         for number, plant in enumerate(demo.PLANTS, start=1):
             readings += self.create_plant(number, plant, users)
         alerts = self.create_alerts(readings, operator)
+        self.create_tickets(operator, users[User.Role.TECHNICIAN])
 
         self.stdout.write(
             self.style.SUCCESS(
@@ -126,6 +130,8 @@ class Command(BaseCommand):
             stp.operators.add(users[User.Role.OPERATOR])
         if number == 1:
             stp.customers.add(users[User.Role.CUSTOMER])
+        if number <= 3:
+            stp.technicians.add(users[User.Role.TECHNICIAN])
 
         readings = []
         for site_type in Site.SiteType:
@@ -188,3 +194,43 @@ class Command(BaseCommand):
                     Alert.Status.RESOLVED, operator, "Checked at the plant (demo)."
                 )
         return count
+
+    def create_tickets(self, operator, technician):
+        """Tickets for the faulty sensors, and one that was finished earlier."""
+        open_tickets()
+        dead_site, dead_parameter = demo.DEAD_SENSOR
+        dead = Ticket.objects.filter(
+            site__code=dead_site, parameter__code=dead_parameter
+        ).first()
+        if dead:
+            self.work_on(dead, operator, technician)
+
+        finished = Ticket.objects.create(
+            site=Site.objects.get(code=f"{demo.plant_code(1)}-IN"),
+            parameter=Parameter.objects.get(code="bod"),
+            description="The BOD values look too low since the last cleaning (demo).",
+        )
+        finished.events.create(user=operator, action="Opened")
+        self.work_on(finished, operator, technician)
+        finished.set_status(Ticket.Status.RESOLVED)
+        finished.save()
+        finished.events.create(
+            user=technician,
+            action="Resolved",
+            note="The sensor head was dirty. Cleaned and calibrated (demo).",
+        )
+        # Spread the steps over an earlier day, instead of all of them now.
+        started = timezone.now() - timedelta(days=5)
+        Ticket.objects.filter(pk=finished.pk).update(
+            created_at=started, resolved_at=started + timedelta(hours=9)
+        )
+        for event, hours in zip(finished.events.all(), [0, 1, 3, 9]):
+            event.created_at = started + timedelta(hours=hours)
+            event.save()
+
+    def work_on(self, ticket, operator, technician):
+        ticket.technician = technician
+        ticket.set_status(Ticket.Status.IN_PROGRESS)
+        ticket.save()
+        ticket.events.create(user=operator, action=f"Assigned to {technician}")
+        ticket.events.create(user=technician, action="In progress")

@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% block title %}Maintenance tickets{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+  <h1 class="page-title mb-0">Maintenance tickets</h1>
+  <div class="d-flex flex-wrap gap-1">
+    {% if user.is_technician %}<a class="btn btn-primary" href="?technician={{ user.pk }}&amp;status=unresolved">My tickets</a>{% endif %}
+    {% if user.is_super_admin %}
+    <a class="btn btn-outline-primary" href="{% url 'tickets:technician_list' %}">Technicians</a>
+    <form method="post" action="{% url 'tickets:ticket_check' %}">
+      {% csrf_token %}
+      <button class="btn btn-outline-primary" type="submit">Check sensors now</button>
+    </form>
+    {% endif %}
+    {% if user.can_enter_readings %}<a class="btn btn-primary" href="{% url 'tickets:ticket_create' %}"><i class="bi bi-plus-lg" aria-hidden="true"></i> New ticket</a>{% endif %}
+  </div>
+</div>
+<p class="text-secondary">A ticket opens by itself when a sensor of an operational STP goes silent, gets stuck or keeps jumping.</p>
+{% url 'tickets:ticket_list' as clear_url %}
+{% include "partials/filter_panel.html" with form=filter.form %}
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Ticket</th><th>STP and site</th><th>Problem</th><th>Status</th><th>Technician</th><th>Opened (IST)</th><th></th></tr></thead>
+      <tbody>
+        {% for ticket in tickets %}
+        <tr>
+          <td><strong>{{ ticket.subject }}</strong><div class="text-secondary small">No. {{ ticket.pk }}</div></td>
+          <td>{{ ticket.site.stp.name }}<div class="text-secondary small">{{ ticket.site.get_site_type_display }}, {{ ticket.site.code }}</div></td>
+          <td>{{ ticket.get_problem_display }}</td>
+          <td>{% include "tickets/status_badge.html" %}</td>
+          <td>{{ ticket.technician|default:"Nobody yet" }}</td>
+          <td class="text-nowrap">{{ ticket.created_at|date:"d M Y, H:i" }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{{ ticket.get_absolute_url }}">View</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">{% if request.GET %}No tickets match these filters.{% else %}There are no tickets.{% endif %}</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% include "partials/pagination.html" %}
+</div>
+{% endblock %}

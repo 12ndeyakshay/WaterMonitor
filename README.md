@@ -26,6 +26,10 @@ Sensor health: this pH is within its limits, so no alert opened, but the sensor 
 
 ![A stuck pH sensor](docs/screenshots/sensor.png)
 
+| Log in | Maintenance ticket |
+|---|---|
+| ![Log in page](docs/screenshots/login.png) | ![Ticket with its work history](docs/screenshots/ticket.png) |
+
 <img src="docs/screenshots/mobile.png" alt="Dashboard on a phone" width="260">
 
 ## Modules
@@ -45,11 +49,12 @@ The project was built one module at a time. Each stage was tested before the nex
 | 9 | REST API and API documentation | `api` | Done |
 | 10 | Demo data, screenshots, deployment checks | `core`, `config` | Done |
 | 11 | Sensor checks and health score | `trust` | Done |
+| 12 | Maintenance tickets and technicians | `tickets` | Done |
 
 ## Features
 
 - Login, logout, password change, and automatic logout after 8 hours
-- Four roles: Super Admin, Operator, Viewer and Customer
+- Five roles: Super Admin, Operator, Technician, Viewer and Customer
 - Customers create their own account, and see only the STPs a Super Admin assigns
 - User management for Super Admins: add, edit, search, filter, set password,
   activate and deactivate
@@ -66,6 +71,8 @@ The project was built one module at a time. Each stage was tested before the nex
 - Data availability by site and by STP, with a reporting schedule for each site
 - Sensor health: finds stuck, jumping and silent sensors, and gives each a score
   from 0 to 100
+- Maintenance tickets that open by themselves for faulty sensors, are assigned to a
+  technician, and keep a full work history
 - Dashboard with eight summary cards, seven charts and shared filters
 - Eight reports with filters and export to Excel, CSV and PDF
 - Read-only REST API with tokens, filters, paging and a documentation page
@@ -151,8 +158,8 @@ python manage.py load_demo_data
 python manage.py runserver 8010
 ```
 
-It creates `demo_admin`, `demo_operator`, `demo_viewer` and `demo_customer`, and prints a random
-password for them once. `DB_NAME` applies to that terminal window only: open a new
+It creates `demo_admin`, `demo_operator`, `demo_viewer`, `demo_customer` and
+`demo_technician`, and prints a random password for them once. `DB_NAME` applies to that terminal window only: open a new
 one to return to your own data. Delete `demo.sqlite3` to remove the demo.
 
 The limits it adds are examples, not a regulatory standard. Three sensors are faulty on
@@ -176,6 +183,7 @@ made-up plants with 7 days of readings, one every 15 minutes.
 | `db` | PostgreSQL database |
 | `web` | Runs `entrypoint.sh`: updates the tables, adds the demo data, starts the site |
 | `simulator` | Adds a new made-up reading to each demo site every 15 minutes |
+| `checker` | Looks for faulty sensors every 15 minutes and opens tickets |
 
 | Command | What it does |
 |---|---|
@@ -218,6 +226,7 @@ WaterMonitor/
 ├── alerts/              Limits, alerts and their history
 ├── analytics/           Efficiency and data availability calculations
 ├── trust/               Sensor checks and health scores
+├── tickets/             Maintenance tickets and technicians
 ├── dashboard/           First page: summary cards and charts
 ├── reports/             Eight reports and their Excel, CSV and PDF export
 ├── api/                 REST API and its documentation page
@@ -233,28 +242,32 @@ turns that data into HTML.
 
 ## Roles
 
-| Action | Super Admin | Operator | Viewer | Customer |
-|---|---|---|---|---|
-| Log in, change own password | Yes | Yes | Yes | Yes |
-| View the dashboard | All STPs | Assigned STPs | All STPs | Assigned STPs |
-| View STPs and sites | All | Assigned only | All | Assigned only |
-| Add and edit STPs and sites | Yes | No | No | No |
-| Delete STPs that have no readings | Yes | No | No | No |
-| View readings | All | Assigned STPs | All | Assigned STPs |
-| Add and edit readings | All | Assigned STPs | No | No |
-| Upload files | All sites | Assigned STPs | No | No |
-| See upload history | All | Own uploads | No | No |
-| Delete readings | Yes | No | No | No |
-| View efficiency and data availability | All | Assigned STPs | All | Assigned STPs |
-| View sensor health | All | Assigned STPs | All | Assigned STPs |
-| Change the sensor checks | Yes | No | No | No |
-| View and export reports | All | Assigned STPs | All | Assigned STPs |
-| Read the API | All | Assigned STPs | All | Assigned STPs |
-| View limits | All | General and assigned STPs | All | General and assigned STPs |
-| Add, edit and delete limits | Yes | No | No | No |
-| View alerts | All | Assigned STPs | All | Assigned STPs |
-| Acknowledge and resolve alerts | All | Assigned STPs | No | No |
-| Manage users, read the audit log, open `/admin/` | Yes | No | No | No |
+| Action | Super Admin | Operator | Viewer | Customer | Technician |
+|---|---|---|---|---|---|
+| Log in, change own password | Yes | Yes | Yes | Yes | Yes |
+| View the dashboard | All STPs | Assigned STPs | All STPs | Assigned STPs | Assigned STPs |
+| View STPs and sites | All | Assigned only | All | Assigned only | Assigned only |
+| Add and edit STPs and sites | Yes | No | No | No | No |
+| Delete STPs that have no readings | Yes | No | No | No | No |
+| View readings | All | Assigned STPs | All | Assigned STPs | Assigned STPs |
+| Add and edit readings | All | Assigned STPs | No | No | No |
+| Upload files | All sites | Assigned STPs | No | No | No |
+| See upload history | All | Own uploads | No | No | No |
+| Delete readings | Yes | No | No | No | No |
+| View efficiency and data availability | All | Assigned STPs | All | Assigned STPs | Assigned STPs |
+| View sensor health | All | Assigned STPs | All | Assigned STPs | Assigned STPs |
+| Change the sensor checks | Yes | No | No | No | No |
+| View and export reports | All | Assigned STPs | All | Assigned STPs | Assigned STPs |
+| Read the API | All | Assigned STPs | All | Assigned STPs | Assigned STPs |
+| View limits | All | General and assigned STPs | All | General and assigned STPs | General and assigned STPs |
+| Add, edit and delete limits | Yes | No | No | No | No |
+| View alerts | All | Assigned STPs | All | Assigned STPs | Assigned STPs |
+| Acknowledge and resolve alerts | All | Assigned STPs | No | No | No |
+| View tickets | All | Assigned STPs | All | No | Assigned STPs |
+| Open, assign and reopen tickets | All | Assigned STPs | No | No | No |
+| Work on and resolve tickets | All | Assigned STPs | No | No | Own tickets |
+| See what each technician has done | Yes | No | No | No | No |
+| Manage users, read the audit log, open `/admin/` | Yes | No | No | No | No |
 
 ### Customer accounts
 
@@ -262,7 +275,7 @@ turns that data into HTML.
    gets the Customer role and starts without any STP, so it shows no data.
 2. The dashboard tells Super Admins how many customers are waiting.
 3. A Super Admin opens **Users > Assign STPs** and ticks the STPs that customer may
-   see. Unticking one removes access at once. The same page works for operators.
+   see. Unticking one removes access at once. The same page works for operators and technicians.
 
 Email addresses are not verified, so check who somebody is before assigning STPs.
 
@@ -275,6 +288,7 @@ Email addresses are not verified, so check who somebody is before assigning STPs
 | `stations_stp` | Treatment plants |
 | `stations_stp_operators` | Which operators are assigned to which STP |
 | `stations_stp_customers` | Which customers can see which STP |
+| `stations_stp_technicians` | Which technicians work at which STP |
 | `stations_site` | Inlet and outlet monitoring points |
 | `readings_parameter` | Display name and unit of each parameter, filled by a migration |
 | `readings_reading` | One row per site and time, with a column per parameter |
@@ -283,6 +297,8 @@ Email addresses are not verified, so check who somebody is before assigning STPs
 | `alerts_alert` | A value outside its limit, with the limit that applied |
 | `alerts_alertevent` | Each step in an alert's history |
 | `trust_sensorrule` | When values of a parameter look suspicious, filled by a migration |
+| `tickets_ticket` | A sensor or site that somebody has to look at |
+| `tickets_ticketevent` | Each step in a ticket's work history |
 | `authtoken_token` | API tokens, at most one for each user |
 | `core_auditlog` | History of changes |
 
@@ -403,6 +419,39 @@ A sensor here is one parameter at one site.
 
 **Limitation:** suspicious does not mean wrong. Very steady water can look stuck, and a
 real pollution event can look like a sudden change. A person has to decide.
+
+## Maintenance tickets
+
+`python manage.py check_sensors` looks at the sensors of all **operational** STPs and
+opens a ticket for every new fault:
+
+| Problem | A ticket opens when |
+|---|---|
+| No data | The sensor is silent. If all sensors of a site are silent, the site gets one ticket |
+| Same value | The sensor is stuck |
+| Sudden changes | There were at least 3 in the last 24 hours |
+
+**The check has to be started by something.** Docker runs it every 15 minutes
+(`checker`). Without Docker, use one of these:
+
+- a Super Admin presses **Tickets > Check sensors now**
+- `python manage.py check_sensors --loop` in a second terminal
+- a cron job on a server:
+  `*/15 * * * * cd /path/to/WaterMonitor && .venv/bin/python manage.py check_sensors`
+
+How a ticket is handled:
+
+1. A Super Admin or operator chooses a technician. Only technicians assigned to that
+   STP (**Users > Assign STPs**) are offered. People can also open tickets by hand.
+2. The technician sets it to **In progress**, adds notes, and resolves it. Resolving
+   needs a note about what was found and done.
+3. Every step is kept with its time and author. **Tickets > Technicians** shows each
+   person's open and finished work.
+
+- A sensor has at most one unresolved ticket.
+- After a ticket is resolved, only later readings count. A repaired sensor gets no new
+  ticket for its old readings, but one that is still faulty does.
+- Customers cannot see tickets, because these hold internal notes and names.
 
 ## Reports
 

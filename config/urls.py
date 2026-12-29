@@ -12,6 +12,7 @@ urlpatterns = [
     path("readings/", include("readings.urls")),
     path("reports/", include("reports.urls")),
     path("sensors/", include("trust.urls")),
+    path("tickets/", include("tickets.urls")),
     path("", include("stations.urls")),
     path("", include("core.urls")),
     path("", include("dashboard.urls")),

@@ -90,6 +90,7 @@ class UserListView(SuperAdminRequiredMixin, ListView):
         users = User.objects.annotate(
             operator_count=Count("assigned_stps", distinct=True),
             customer_count=Count("customer_stps", distinct=True),
+            technician_count=Count("technician_stps", distinct=True),
         ).order_by("username")
         self.filter_form = UserFilterForm(self.request.GET)
         if not self.filter_form.is_valid():
@@ -194,7 +195,7 @@ class UserSetPasswordView(SuperAdminRequiredMixin, FormView):
 
 
 class UserSTPsView(SuperAdminRequiredMixin, FormView):
-    """Assign STPs to one operator or customer."""
+    """Assign STPs to one operator, customer or technician."""
 
     form_class = AssignSTPsForm
     template_name = "form_page.html"
@@ -203,7 +204,7 @@ class UserSTPsView(SuperAdminRequiredMixin, FormView):
     @cached_property
     def managed_user(self):
         # Other roles see every STP, so there is nothing to assign to them.
-        people = User.objects.filter(role__in=[User.Role.OPERATOR, User.Role.CUSTOMER])
+        people = User.objects.filter(role__in=User.ASSIGNED_ROLES)
         return get_object_or_404(people, pk=self.kwargs["pk"])
 
     def get_initial(self):

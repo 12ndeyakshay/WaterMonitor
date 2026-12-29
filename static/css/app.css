@@ -106,6 +106,16 @@ div.checkbox-list { max-height: 12rem; overflow-y: auto; }
 .details dd { margin: 0; overflow-wrap: anywhere; }
 
 /* Pages shown before login */
-.guest-page { min-height: 100vh; display: grid; place-content: center; padding: 1rem; }
+.guest-page {
+  min-height: 100vh;
+  display: grid;
+  place-content: center;
+  padding: 1rem;
+  /* A dark layer over the photo. Raise .3 for a darker photo. */
+  background:
+    linear-gradient(rgba(4, 20, 36, .3), rgba(4, 20, 36, .3)),
+    #1b6f86 url("../img/login-background.webp") 55% center / cover;
+}
+.guest-page .card { border: 0; box-shadow: 0 1rem 3rem rgba(6, 32, 56, .45); }
 .login-card { width: min(400px, calc(100vw - 2rem)); }
 .login-logo { font-size: 2.5rem; color: var(--wm-blue); }

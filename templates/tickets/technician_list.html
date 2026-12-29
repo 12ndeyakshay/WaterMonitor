@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% block title %}Technicians{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1">Technicians</h1>
+<p><a href="{% url 'tickets:ticket_list' %}">All tickets</a></p>
+<div class="card">
+  <div class="table-responsive">
+    <table class="table table-hover align-middle mb-0">
+      <thead><tr><th>Technician</th><th class="text-end">Open</th><th class="text-end">In progress</th><th class="text-end">Resolved in {{ recent_days }} days</th><th class="text-end">Average time to resolve</th><th>Last activity (IST)</th><th></th></tr></thead>
+      <tbody>
+        {% for person in technicians %}
+        <tr>
+          <td><strong>{{ person }}</strong>{% if not person.is_active %} <span class="badge text-bg-secondary">Inactive</span>{% endif %}<div class="text-secondary small">{{ person.username }}</div></td>
+          <td class="text-end">{{ person.open_count }}</td>
+          <td class="text-end">{{ person.working_count }}</td>
+          <td class="text-end">{{ person.resolved_count }}</td>
+          <td class="text-end">{% if person.average_hours is None %}–{% else %}{{ person.average_hours|floatformat:1 }} hours{% endif %}</td>
+          <td class="text-nowrap">{{ person.last_activity|date:"d M Y, H:i"|default:"None yet" }}</td>
+          <td class="text-end"><a class="btn btn-sm btn-outline-primary" href="{% url 'tickets:ticket_list' %}?technician={{ person.pk }}">Tickets</a></td>
+        </tr>
+        {% empty %}
+        <tr><td colspan="7" class="text-center text-secondary py-4">There are no technicians yet. Add a user with the Technician role, and then assign STPs to them on the <a href="{% url 'accounts:user_list' %}">Users</a> page.</td></tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</div>
+{% endblock %}

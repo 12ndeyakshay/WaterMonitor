@@ -71,6 +71,7 @@ INSTALLED_APPS = [
     "alerts",
     "analytics",
     "trust",
+    "tickets",
     "dashboard",
     "reports",
     "api",

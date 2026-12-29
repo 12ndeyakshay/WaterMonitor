@@ -24,6 +24,7 @@ class User(AbstractUser):
         OPERATOR = "operator", "Operator"
         VIEWER = "viewer", "Viewer"
         CUSTOMER = "customer", "Customer"
+        TECHNICIAN = "technician", "Technician"
 
     # New users get the least powerful role unless someone chooses otherwise.
     role = models.CharField(max_length=20, choices=Role.choices, default=Role.VIEWER)
@@ -65,13 +66,22 @@ class User(AbstractUser):
         return self.role == self.Role.CUSTOMER
 
     @property
+    def is_technician(self):
+        return self.role == self.Role.TECHNICIAN
+
+    # Roles that see only the STPs a Super Admin assigned to them.
+    ASSIGNED_ROLES = (Role.OPERATOR, Role.CUSTOMER, Role.TECHNICIAN)
+
+    @property
     def sees_assigned_stps_only(self):
-        return self.is_operator or self.is_customer
+        return self.role in self.ASSIGNED_ROLES
 
     @property
     def own_stps(self):
-        """The STPs a Super Admin assigned to this operator or customer."""
-        return self.customer_stps if self.is_customer else self.assigned_stps
+        """The STPs assigned to this operator, customer or technician."""
+        if self.is_customer:
+            return self.customer_stps
+        return self.technician_stps if self.is_technician else self.assigned_stps
 
     def stp_rule(self, path=""):
         """
@@ -83,6 +93,8 @@ class User(AbstractUser):
             return models.Q(**{f"{path}operators": self})
         if self.is_customer:
             return models.Q(**{f"{path}customers": self})
+        if self.is_technician:
+            return models.Q(**{f"{path}technicians": self})
         return models.Q()  # Super Admins and viewers: no restriction
 
     @property

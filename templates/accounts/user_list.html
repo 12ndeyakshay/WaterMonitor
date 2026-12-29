@@ -20,7 +20,7 @@
         <tr>
           <td><strong>{{ person.username }}</strong><div class="text-secondary small">{{ person.get_full_name }}</div></td>
           <td>{{ person.email|default:"–" }}</td>
-          <td class="text-nowrap">{{ person.get_role_display }}{% if person.is_customer %}<div class="text-secondary small">{{ person.customer_count }} STP{{ person.customer_count|pluralize }}</div>{% elif person.is_operator %}<div class="text-secondary small">{{ person.operator_count }} STP{{ person.operator_count|pluralize }}</div>{% endif %}</td>
+          <td class="text-nowrap">{{ person.get_role_display }}{% if person.is_customer %}<div class="text-secondary small">{{ person.customer_count }} STP{{ person.customer_count|pluralize }}</div>{% elif person.is_operator %}<div class="text-secondary small">{{ person.operator_count }} STP{{ person.operator_count|pluralize }}</div>{% elif person.is_technician %}<div class="text-secondary small">{{ person.technician_count }} STP{{ person.technician_count|pluralize }}</div>{% endif %}</td>
           <td>{% include "partials/active_badge.html" with active=person.is_active %}</td>
           <td class="text-nowrap">{{ person.last_login|date:"d M Y, H:i"|default:"Never" }}</td>
           <td class="text-end text-nowrap">

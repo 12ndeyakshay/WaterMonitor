@@ -56,7 +56,7 @@ class SignUpForm(BootstrapFormMixin, UserCreationForm):
 
 
 class AssignSTPsForm(BootstrapFormMixin, forms.Form):
-    """Choose which STPs one operator or customer can see."""
+    """Choose which STPs one operator, customer or technician can see."""
 
     stps = forms.ModelMultipleChoiceField(
         label="STPs",

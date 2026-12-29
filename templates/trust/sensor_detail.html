@@ -2,7 +2,10 @@
 {% load static %}
 {% block title %}{{ parameter.name }} sensor, {{ site.name }}{% endblock %}
 {% block content %}
-<h1 class="page-title mb-1">{{ parameter.name }} sensor at <a href="{{ site.get_absolute_url }}">{{ site.name }}</a></h1>
+<div class="d-flex flex-wrap justify-content-between align-items-start gap-2">
+  <h1 class="page-title mb-1">{{ parameter.name }} sensor at <a href="{{ site.get_absolute_url }}">{{ site.name }}</a></h1>
+  {% if user.can_enter_readings and site.is_active %}<a class="btn btn-outline-primary" href="{% url 'tickets:ticket_create' %}?site={{ site.pk }}&amp;parameter={{ parameter.pk }}">Open ticket</a>{% endif %}
+</div>
 <p>{{ site.stp.name }} · <a href="{% url 'trust:sensor_list' %}">All sensors</a></p>
 {% url 'trust:sensor_detail' site.pk parameter.code as clear_url %}
 {% include "partials/filter_panel.html" %}

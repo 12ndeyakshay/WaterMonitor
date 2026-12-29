@@ -296,7 +296,8 @@ class RuleTests(TrustTestCase):
 
 class DemoFaultTests(TestCase):
     def test_faulty_demo_sensors_are_found(self):
-        call_command("load_demo_data", "--days=7", "--minutes=60", stdout=StringIO())
+        # Many readings, because the jumping sensor only jumps now and then.
+        call_command("load_demo_data", "--days=3", "--minutes=15", stdout=StringIO())
         now = timezone.now()
         sensors = {
             (sensor.site.code, sensor.parameter.code): sensor

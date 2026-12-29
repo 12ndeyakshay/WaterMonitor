@@ -3,7 +3,7 @@
 
 name: watermonitor
 
-# Settings shared by "web" and "simulator".
+# Settings shared by "web", "simulator" and "checker".
 x-app: &app
   image: watermonitor
   init: true
@@ -64,6 +64,15 @@ services:
   simulator:
     <<: *app
     entrypoint: ["python", "manage.py", "simulate_readings", "--loop"]
+    command: []
+    depends_on:
+      web:
+        condition: service_healthy
+
+  # Looks for faulty sensors every 15 minutes and opens maintenance tickets.
+  checker:
+    <<: *app
+    entrypoint: ["python", "manage.py", "check_sensors", "--loop"]
     command: []
     depends_on:
       web:

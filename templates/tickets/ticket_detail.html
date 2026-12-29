@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}Ticket {{ ticket.pk }}{% endblock %}
+{% block content %}
+<h1 class="page-title mb-1">Ticket {{ ticket.pk }}: {{ ticket.subject }}</h1>
+<p>{% include "tickets/status_badge.html" %} <a class="ms-2" href="{% url 'tickets:ticket_list' %}">All tickets</a></p>
+<div class="card mb-3"><div class="card-body">
+  <p class="text-break">{{ ticket.description|linebreaksbr }}</p>
+  <dl class="details mb-0">
+    <div><dt>Problem</dt><dd>{{ ticket.get_problem_display }}</dd></div>
+    <div><dt>STP</dt><dd><a href="{{ ticket.site.stp.get_absolute_url }}">{{ ticket.site.stp.name }}</a></dd></div>
+    <div><dt>Site</dt><dd><a href="{{ ticket.site.get_absolute_url }}">{{ ticket.site.name }}</a> ({{ ticket.site.get_site_type_display }})</dd></div>
+    {% if ticket.parameter %}<div><dt>Sensor</dt><dd><a href="{% url 'trust:sensor_detail' ticket.site.pk ticket.parameter.code %}">{{ ticket.parameter.name }} sensor health</a></dd></div>{% endif %}
+    <div><dt>Technician</dt><dd>{{ ticket.technician|default:"Nobody yet" }}</dd></div>
+    <div><dt>Opened (IST)</dt><dd>{{ ticket.created_at|date:"d M Y, H:i" }}</dd></div>
+    {% if ticket.resolved_at %}<div><dt>Resolved (IST)</dt><dd>{{ ticket.resolved_at|date:"d M Y, H:i" }}</dd></div>{% endif %}
+  </dl>
+</div></div>
+<div class="row g-3">
+  <div class="col-lg-6">
+    <div class="card"><div class="card-body">
+      <h2 class="h5">Work history</h2>
+      <ol class="history">
+        {% for event in events %}
+        <li>
+          <strong>{{ event.action }}</strong>
+          <span class="text-secondary small">{{ event.created_at|date:"d M Y, H:i" }}, {% if event.is_automatic %}automatically{% else %}{{ event.user|default:"unknown user" }}{% endif %}</span>
+          {% if event.note %}<div class="text-break">{{ event.note|linebreaksbr }}</div>{% endif %}
+        </li>
+        {% endfor %}
+      </ol>
+    </div></div>
+  </div>
+  {% if can_update %}
+  <div class="col-lg-6">
+    <div class="card"><div class="card-body">
+      <h2 class="h5">Update this ticket</h2>
+      <form method="post">
+        {% csrf_token %}
+        {% include "partials/form_fields.html" %}
+        <button class="btn btn-primary" type="submit">Save</button>
+      </form>
+    </div></div>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

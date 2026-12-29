@@ -33,6 +33,11 @@
     <a class="nav-link {% if 'trust:' in current %}active{% endif %}" href="{% url 'trust:sensor_list' %}">
       <i class="bi bi-heart-pulse" aria-hidden="true"></i> Sensor health
     </a>
+    {% if not user.is_customer %}
+    <a class="nav-link {% if 'tickets:' in current %}active{% endif %}" href="{% url 'tickets:ticket_list' %}">
+      <i class="bi bi-tools" aria-hidden="true"></i> Tickets
+    </a>
+    {% endif %}
     <a class="nav-link {% if 'reports:' in current %}active{% endif %}" href="{% url 'reports:report_list' %}">
       <i class="bi bi-file-earmark-text" aria-hidden="true"></i> Reports
     </a>
